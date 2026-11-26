@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Linking,
@@ -14,7 +14,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { Card, EmptyState, Screen, ScreenHeader, Text } from '@/components/ui';
+import { useApiQuery } from '@/hooks/api/useApiQuery';
 import { useTrip } from '@/hooks/useTrip';
+import { ApiError } from '@/lib/api/client';
+import { chatApi, taskApi } from '@/lib/api/endpoints';
 import { colors, radius, spacing } from '@/theme';
 
 interface ChatMessage {
@@ -25,17 +28,15 @@ interface ChatMessage {
   time: string;
 }
 
-const clock = () => {
-  const date = new Date();
+const clockOf = (iso: string) => {
+  const date = new Date(iso);
   return `${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}`;
 };
 
 /**
- * Recipient contact + message thread.
- *
- * The backend has no messaging endpoint yet, so the thread lives in local state
- * only — it is a UI prototype, not a delivery channel. The call button is real:
- * it hands the recipient's number to the device dialer.
+ * Recipient contact + message thread (FRD-M21-05). Pesan tersimpan di server per tugas pengiriman
+ * trip ini dan terlihat oleh dispatcher serta pelanggan (lewat tautan chat). Diperbarui tiap 15 detik.
+ * Tombol telepon menyerahkan nomor penerima ke dialer perangkat.
  */
 export default function TripChatScreen() {
   const insets = useSafeAreaInsets();
@@ -43,7 +44,18 @@ export default function TripChatScreen() {
   const { trip } = useTrip(tripId);
 
   const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const taskQuery = useApiQuery(() => taskApi.list({ tripId, take: 5 }), [tripId], { enabled: Boolean(tripId) });
+  const taskId = taskQuery.data?.[0]?.id;
+  const chatQuery = useApiQuery(() => chatApi.thread(taskId!), [taskId], { enabled: Boolean(taskId) });
+  const refetchChat = chatQuery.refetch;
+
+  useEffect(() => {
+    if (!taskId) return undefined;
+    const timer = setInterval(() => { void refetchChat(); }, 15_000);
+    return () => clearInterval(timer);
+  }, [taskId, refetchChat]);
 
   if (!trip) {
     return (
@@ -59,44 +71,32 @@ export default function TripChatScreen() {
   }
 
   const recipient = trip.recipient;
-
-  // Seeded lazily so the greeting carries the real trip code.
-  const seed: ChatMessage[] = [
-    {
-      id: 'seed-1',
-      text: `Selamat pagi, saya ${recipient.name}. Untuk pengiriman ${trip.code} hari ini, barang sudah siap diterima di gudang.`,
-      mine: false,
-      time: '08.12',
-    },
-    {
-      id: 'seed-2',
-      text: 'Baik, saya sedang menuju lokasi. Estimasi tiba 30 menit lagi.',
-      mine: true,
-      time: '08.15',
-    },
-    {
-      id: 'seed-3',
-      text: 'Siap, saya tunggu. Tolong kabari saat sudah di gerbang ya.',
-      mine: false,
-      time: '08.16',
-    },
-  ];
-
-  const thread = messages.length > 0 ? messages : seed;
+  const thread: ChatMessage[] = (chatQuery.data?.messages ?? []).map((m) => ({
+    id: m.id,
+    text: m.sender === 'Driver' ? m.body : `${m.sender === 'Customer' ? m.senderName : `Dispatcher · ${m.senderName}`}: ${m.body}`,
+    mine: m.sender === 'Driver',
+    time: clockOf(m.sentAt),
+  }));
 
   const call = () => {
     if (!recipient.phone) return;
     Linking.openURL(`tel:${recipient.phone.replace(/[^+\d]/g, '')}`);
   };
 
-  const send = () => {
+  const send = async () => {
     const text = draft.trim();
-    if (!text) return;
-    setMessages([
-      ...thread,
-      { id: `local-${Date.now()}`, text, mine: true, time: clock() },
-    ]);
-    setDraft('');
+    if (!text || !taskId || sending) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      await chatApi.send(taskId, text);
+      setDraft('');
+      await refetchChat();
+    } catch (error) {
+      setSendError(error instanceof ApiError ? error.message : 'Pesan gagal dikirim. Periksa koneksi lalu coba lagi.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -157,6 +157,16 @@ export default function TripChatScreen() {
             ) : null}
           </Card>
 
+          {!taskQuery.loading && !taskId ? (
+            <Text variant="caption" color="textSecondary">
+              Trip ini belum punya tugas pengiriman, jadi chat belum tersedia. Hubungi penerima lewat telepon.
+            </Text>
+          ) : taskId && !chatQuery.loading && thread.length === 0 ? (
+            <Text variant="caption" color="textSecondary">
+              Belum ada pesan. Pesan Anda terlihat oleh dispatcher dan penerima.
+            </Text>
+          ) : null}
+
           {thread.map((message) => (
             <View
               key={message.id}
@@ -193,6 +203,11 @@ export default function TripChatScreen() {
           </Pressable>
         </ScrollView>
 
+        {sendError ? (
+          <Text variant="caption" color="critical" style={{ paddingHorizontal: spacing.md }} accessibilityLiveRegion="polite">
+            {sendError}
+          </Text>
+        ) : null}
         <View style={[styles.composer, { paddingBottom: insets.bottom + spacing.sm }]}>
           <View style={styles.inputShell}>
             <TextInput
@@ -203,18 +218,18 @@ export default function TripChatScreen() {
               style={styles.input}
               multiline
               maxLength={500}
-              onSubmitEditing={send}
+              onSubmitEditing={() => void send()}
               returnKeyType="send"
             />
           </View>
           <Pressable
-            onPress={send}
-            disabled={draft.trim().length === 0}
+            onPress={() => void send()}
+            disabled={draft.trim().length === 0 || !taskId || sending}
             accessibilityRole="button"
             accessibilityLabel="Kirim pesan"
             style={({ pressed }) => [
               styles.sendButton,
-              draft.trim().length === 0 && styles.sendDisabled,
+              (draft.trim().length === 0 || !taskId || sending) && styles.sendDisabled,
               pressed && styles.pressed,
             ]}
           >

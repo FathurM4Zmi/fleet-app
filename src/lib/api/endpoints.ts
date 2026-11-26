@@ -167,6 +167,17 @@ export const dvirApi = {
     apiRequest<{ id: string }>(`${BASE}/dvir`, { method: 'POST', body: payload }),
 };
 
+/* ── Chat pengiriman (FRD-M21-05) ────────────────────────────────────── */
+
+export interface ChatMessageDto { id: string; sender: 'Driver' | 'Customer' | 'Dispatcher'; senderName: string; body: string; sentAt: string }
+export interface ChatThreadDto { deliveryTaskId: string; customerName: string; status: string; scheduledDate: string; messages: ChatMessageDto[] }
+
+export const chatApi = {
+  thread: (taskId: string) => apiRequest<ChatThreadDto>(`${BASE}/deliveries/${taskId}/messages`),
+  send: (taskId: string, body: string) =>
+    apiRequest<ChatMessageDto>(`${BASE}/deliveries/${taskId}/messages`, { method: 'POST', body: { body } }),
+};
+
 /* ── POD / task (M21) ───────────────────────────────────────────────── */
 
 export const taskApi = {
