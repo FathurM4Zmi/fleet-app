@@ -117,7 +117,7 @@ function InspectionCard({ title, inspection }: { title: string; inspection?: Dvi
     return (
       <Card>
         <View style={styles.cardHead}>
-          <Text variant="titleMd">{title}</Text>
+          <Text variant="titleMd" style={styles.headTitle}>{title}</Text>
           <Badge label="Belum diisi" tone="neutral" />
         </View>
         <Text variant="caption" color="textSecondary" style={styles.cardBody}>
@@ -184,10 +184,13 @@ const styles = StyleSheet.create({
 
   cardHead: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    rowGap: spacing.xs,
   },
+  headTitle: { flexShrink: 1 },
   cardBody: { marginTop: spacing.sm },
 
   metaGrid: {

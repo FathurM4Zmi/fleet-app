@@ -170,7 +170,7 @@ export default function DvirSubmittedScreen() {
                 <View style={styles.woIcon}>
                   <Icon name="workOrder" size={20} color={colors.warning} />
                 </View>
-                <View>
+                <View style={styles.flex}>
                   <Text variant="labelSm" color="textMuted" style={styles.tracked}>
                     WORK ORDER OTOMATIS
                   </Text>
@@ -354,14 +354,16 @@ const styles = StyleSheet.create({
   refTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   refBottom: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  plateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  plateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
   plateIcon: {
     width: 28,
     height: 28,

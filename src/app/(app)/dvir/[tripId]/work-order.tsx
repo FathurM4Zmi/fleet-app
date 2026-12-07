@@ -100,7 +100,7 @@ export default function DvirWorkOrderScreen() {
               <View style={styles.heroIcon}>
                 <Icon name="workOrder" size={22} color={colors.warning} />
               </View>
-              <View>
+              <View style={styles.flex}>
                 <Text variant="labelSm" color="textMuted" style={styles.tracked}>
                   WORK ORDER OTOMATIS
                 </Text>
@@ -276,9 +276,11 @@ const styles = StyleSheet.create({
 
   heroTop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    rowGap: spacing.xs,
   },
   heroIdentity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 4, flex: 1 },
   heroIcon: {

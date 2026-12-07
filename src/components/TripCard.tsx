@@ -149,9 +149,11 @@ const styles = StyleSheet.create({
   body: { padding: spacing.cardPadding },
   headRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    rowGap: spacing.xs,
     paddingBottom: spacing.sm,
   },
   destination: { marginTop: spacing.xs },
@@ -182,8 +184,10 @@ const styles = StyleSheet.create({
   noteText: { flex: 1 },
   podRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.xs,
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: 1,

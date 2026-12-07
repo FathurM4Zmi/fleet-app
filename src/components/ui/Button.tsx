@@ -111,7 +111,7 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {icon ? <Icon name={icon} size={20} color={iconColor} /> : null}
-          <Text variant="labelLg" style={{ color: tone.label }}>
+          <Text variant="labelLg" numberOfLines={1} style={{ color: tone.label, flexShrink: 1 }}>
             {label}
           </Text>
           {iconAfter ? <Icon name={iconAfter} size={20} color={iconColor} /> : null}

@@ -207,7 +207,7 @@ export default function HomeScreen() {
             {newTasks.length > 0 ? (
               <View style={styles.newTasksSection}>
                 <View style={styles.sectionHeadRow}>
-                  <Text variant="labelMd" color="textMuted" style={styles.upper}>
+                  <Text variant="labelMd" color="textMuted" style={[styles.upper, styles.shrink]}>
                     TUGAS BARU MASUK ({newTasks.length})
                   </Text>
                   <Pressable
@@ -358,7 +358,7 @@ function TripSummaryCard({
   return (
     <Card shadow style={styles.tripCard}>
       <View style={styles.tripHead}>
-        <Text variant="labelMd" color="textMuted" style={styles.upper}>
+        <Text variant="labelMd" color="textMuted" style={[styles.upper, styles.shrink]}>
           {kicker}
         </Text>
         <Badge
@@ -514,14 +514,17 @@ const styles = StyleSheet.create({
   },
   tripHead: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    rowGap: spacing.xs,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceLow,
   },
   upper: { textTransform: 'uppercase' },
+  shrink: { flexShrink: 1 },
   tripTitle: { paddingTop: spacing.md, paddingBottom: spacing.sm },
   tripMeta: {
     flexDirection: 'row',

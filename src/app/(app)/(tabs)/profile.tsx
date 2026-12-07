@@ -315,7 +315,7 @@ export default function ProfileScreen() {
                     <View style={styles.menuIcon}>
                       <Icon name={entry.icon} size={20} color={entry.iconColor} />
                     </View>
-                    <Text variant="bodyBold">{entry.label}</Text>
+                    <Text variant="bodyBold" style={styles.shrink}>{entry.label}</Text>
                   </View>
                   <View style={styles.menuRight}>
                     {entry.badge ? (
@@ -363,7 +363,7 @@ export default function ProfileScreen() {
                       size={20}
                       color={colors.secondary}
                     />
-                    <Text variant="bodyBold">{document.documentType}</Text>
+                    <Text variant="bodyBold" style={styles.shrink}>{document.documentType}</Text>
                   </View>
                   <View style={styles.menuRight}>
                     <Badge label={document.statusLabel} tone={DOC_TONE[document.status]} />
@@ -551,10 +551,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  docLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
+  shrink: { flexShrink: 1 },
+  docLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2, flex: 1 },
   logout: {
     flexDirection: 'row',
     alignItems: 'center',

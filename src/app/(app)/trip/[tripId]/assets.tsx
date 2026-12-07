@@ -331,8 +331,15 @@ function ReeferMetric({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  stripRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stripLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stripRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    rowGap: spacing.xs,
+  },
+  stripLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
   info: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -49,7 +49,7 @@ export function Badge({ label, tone = 'neutral', dot = false, style }: BadgeProp
       ]}
     >
       {dot ? <View style={[styles.dot, { backgroundColor: palette.text }]} /> : null}
-      <Text variant="labelMd" color={palette.text}>
+      <Text variant="labelMd" color={palette.text} style={styles.label}>
         {label}
       </Text>
     </View>
@@ -62,10 +62,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs + 2,
     alignSelf: 'flex-start',
+    flexShrink: 1,
+    maxWidth: '100%',
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: radius.pill,
     borderWidth: 1,
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
+  label: { flexShrink: 1 },
 });
