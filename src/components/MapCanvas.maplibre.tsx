@@ -1,9 +1,23 @@
-import { Camera, GeoJSONSource, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
-import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map,
+  Marker,
+  type CameraRef,
+  type ViewStateChangeEvent,
+} from '@maplibre/maplibre-react-native';
+import { useMemo, useRef, useState } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { Text } from '@/components/ui';
-import { colors, radius } from '@/theme';
+import { colors, radius, shadows } from '@/theme';
 
 import type { MapCanvasProps } from './MapCanvas.types';
 
@@ -37,6 +51,10 @@ export function MapCanvas({
   onPressPoint,
   selected,
 }: MapCanvasProps) {
+  const cameraRef = useRef<CameraRef>(null);
+  const [zoom, setZoom] = useState(fixedZoom ?? 12);
+  /** False once the driver pans/zooms by hand — stops the camera snapping back. */
+  const [auto, setAuto] = useState(true);
   // Serialise the coordinates so re-renders of the parent screen (e.g. typing a
   // note) don't re-fit the camera; only real position changes do.
   const anchorKey = [...points, ...plannedPoints, ...markers]
@@ -91,8 +109,7 @@ export function MapCanvas({
     return [longitude, latitude];
   }, [followKey]);
 
-  const route = useMemo<GeoJSON.FeatureCollection>(() => {
-    const coordinates = routeKey
+  const route = useMemo<GeoJSON.FeatureCollection>(() => {    const coordinates = routeKey
       ? (routeKey.split(';').map((pair) => pair.split(',').map(Number)) as [number, number][])
       : [];
     if (coordinates.length < 2) return { type: 'FeatureCollection', features: [] };
@@ -125,6 +142,33 @@ export function MapCanvas({
     };
   }, [plannedKey]);
 
+  /** A hand gesture (drag/pinch) takes the camera out of auto-follow mode. */
+  const onRegionWillChange = (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+    if (event.nativeEvent.userInteraction) setAuto(false);
+  };
+
+  const onRegionDidChange = (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+    setZoom(event.nativeEvent.zoom);
+  };
+
+  const zoomBy = (delta: number) => {
+    const next = Math.min(18, Math.max(4, zoom + delta));
+    cameraRef.current?.zoomTo(next, { duration: 220 });
+  };
+
+  const recenter = () => {
+    setAuto(true);
+    if (followCenter) {
+      cameraRef.current?.easeTo({
+        center: followCenter,
+        zoom: fixedZoom ?? 15,
+        duration: 400,
+      });
+    } else if (bounds) {
+      cameraRef.current?.fitBounds(bounds, { padding: FIT_PADDING, duration: 500 });
+    }
+  };
+
   return (
     <View style={[styles.container, { height }, !rounded && styles.square]}>
       <Map
@@ -134,6 +178,13 @@ export function MapCanvas({
         attribution={false}
         compass={false}
         scaleBar={false}
+        dragPan
+        touchZoom
+        doubleTapZoom
+        touchRotate={false}
+        touchPitch={false}
+        onRegionWillChange={onRegionWillChange}
+        onRegionDidChange={onRegionDidChange}
         onPress={
           onPressPoint
             ? (event: unknown) => {
@@ -145,12 +196,35 @@ export function MapCanvas({
             : undefined
         }
       >
-        {followCenter ? (
-          <Camera center={followCenter} zoom={fixedZoom ?? 15} duration={400} />
-        ) : bounds ? (
-          <Camera bounds={bounds} padding={FIT_PADDING} duration={500} />
+        {auto && followCenter ? (
+          <Camera
+            ref={cameraRef}
+            center={followCenter}
+            zoom={fixedZoom ?? 15}
+            duration={400}
+            minZoom={4}
+            maxZoom={18}
+          />
+        ) : auto && bounds ? (
+          <Camera
+            ref={cameraRef}
+            bounds={bounds}
+            padding={FIT_PADDING}
+            duration={500}
+            minZoom={4}
+            maxZoom={18}
+          />
+        ) : auto ? (
+          <Camera
+            ref={cameraRef}
+            center={center}
+            zoom={fixedZoom ?? 12}
+            duration={500}
+            minZoom={4}
+            maxZoom={18}
+          />
         ) : (
-          <Camera center={center} zoom={fixedZoom ?? 12} duration={500} />
+          <Camera ref={cameraRef} minZoom={4} maxZoom={18} />
         )}
 
         {plannedKey.includes(';') ? (
@@ -222,6 +296,39 @@ export function MapCanvas({
         </View>
       ) : null}
 
+      <View style={styles.controls} pointerEvents="box-none">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Perbesar peta"
+          onPress={() => zoomBy(1)}
+          style={({ pressed }) => [styles.controlButton, pressed && styles.controlPressed]}
+        >
+          <Text variant="titleMd" color="ink" style={styles.controlGlyph}>
+            +
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Perkecil peta"
+          onPress={() => zoomBy(-1)}
+          style={({ pressed }) => [styles.controlButton, pressed && styles.controlPressed]}
+        >
+          <Text variant="titleMd" color="ink" style={styles.controlGlyph}>
+            −
+          </Text>
+        </Pressable>
+        {followCenter || bounds ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Kembali ke posisi kendaraan"
+            onPress={recenter}
+            style={({ pressed }) => [styles.controlButton, pressed && styles.controlPressed]}
+          >
+            <Icon name="recenter" size={20} color={colors.primaryContainer} />
+          </Pressable>
+        ) : null}
+      </View>
+
       <View style={styles.attribution} pointerEvents="none">
         <Text variant="caption" color="textSecondary">
           © MapTiler · © OpenStreetMap contributors
@@ -262,6 +369,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  controls: {
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    gap: 8,
+  },
+  controlButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.input,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    borderWidth: 1,
+    borderColor: colors.divider,
+    ...shadows.card,
+  },
+  controlPressed: { backgroundColor: colors.surfaceLow },
+  controlGlyph: { lineHeight: 22 },
   attribution: {
     position: 'absolute',
     right: 6,
