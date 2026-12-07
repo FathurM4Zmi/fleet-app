@@ -12,6 +12,7 @@ import { useApiQuery } from '@/hooks/api/useApiQuery';
 import { notificationApi } from '@/lib/api/endpoints';
 import {
   presentLocalNotification,
+  pushRegistrationError,
   pushStatus,
   pushTokenPreview,
   registerForPush,
@@ -41,6 +42,7 @@ export default function NotificationPreferencesScreen() {
 
   const status = pushStatus();
   const tokenPreview = pushTokenPreview();
+  const registrationError = status === 'registered' ? null : pushRegistrationError();
 
   const enabledOf = (type: string) => {
     if (overrides[type] !== undefined) return overrides[type];
@@ -67,13 +69,15 @@ export default function NotificationPreferencesScreen() {
     setTesting(true);
     try {
       await registerForPush();
+      const error = pushRegistrationError();
       await presentLocalNotification(
         'Uji notifikasi FleetOps',
         'Jika banner ini muncul, izin notifikasi perangkat sudah aktif.',
       );
       Alert.alert(
-        'Permintaan dikirim',
-        'Bila banner tidak muncul, buka Pengaturan perangkat → Aplikasi → FleetOps Driver → Notifikasi, lalu izinkan.',
+        error ? 'Push belum terdaftar' : 'Permintaan dikirim',
+        error ??
+          'Bila banner tidak muncul, buka Pengaturan perangkat → Aplikasi → FleetOps Driver → Notifikasi, lalu izinkan.',
       );
     } finally {
       setTesting(false);
@@ -129,6 +133,11 @@ export default function NotificationPreferencesScreen() {
               {tokenPreview ? (
                 <Text variant="micro" color="textMuted">
                   Token {tokenPreview}
+                </Text>
+              ) : null}
+              {registrationError ? (
+                <Text variant="micro" color="critical">
+                  Penyebab: {registrationError}
                 </Text>
               ) : null}
             </View>

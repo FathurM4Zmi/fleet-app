@@ -19,6 +19,8 @@ type NotificationsModule = typeof import('expo-notifications');
 
 let modulePromise: Promise<NotificationsModule | null> | null = null;
 let registeredToken: string | null = null;
+/** Alasan terakhir registrasi gagal — ditampilkan di layar preferensi. */
+let lastRegistrationError: string | null = null;
 
 /**
  * Expo Go (Android, SDK 53+) mencetak dua peringatan push saat modul dimuat,
@@ -101,8 +103,11 @@ export async function registerForPush(): Promise<void> {
 
     await notificationApi.registerDevice(token, Platform.OS);
     registeredToken = token;
-  } catch {
+    lastRegistrationError = null;
+  } catch (error) {
     // Expo Go / tanpa project id / jaringan gagal — push non-aktif, bukan error fatal.
+    // Simpan alasannya supaya layar preferensi bisa menampilkan penyebab sebenarnya.
+    lastRegistrationError = error instanceof Error ? error.message : String(error);
   }
 }
 
@@ -120,6 +125,11 @@ export async function unregisterPush(): Promise<void> {
 /** True bila perangkat ini sudah terdaftar di Expo Push Service. */
 export function pushRegistered(): boolean {
   return registeredToken !== null;
+}
+
+/** Pesan error terakhir saat registrasi push gagal (null bila belum pernah gagal). */
+export function pushRegistrationError(): string | null {
+  return lastRegistrationError;
 }
 
 /**
