@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "138526184942",
+    "project_id": "fleet-app-5d13b",
+    "storage_bucket": "fleet-app-5d13b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:138526184942:android:5e385e11d2fc32a0ef2aff",
+        "android_client_info": {
+          "package_name": "com.anonymous.fleetapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBteKzK0hYGGbs9eqJXevtS4ZisMIl4XDA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -26,7 +26,8 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.POST_NOTIFICATIONS"
       ],
-      "package": "com.anonymous.fleetapp"
+      "package": "com.anonymous.fleetapp",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
