@@ -51,14 +51,16 @@ Checklist yang perlu dilihat:
 Push butuh development build karena `expo-notifications` mengambil token native.
 Sekali setup, setelah itu bisa diuji berulang.
 
-> **Status konfigurasi repo (2026-11-26):** `expo-dev-client` sudah terpasang,
+> **Status konfigurasi repo (2026-12-07):** `expo-dev-client` sudah terpasang,
 > `eas.json` profile `development` sudah memakai `buildType: "apk"`, project EAS
-> sudah tertaut (`extra.eas.projectId` ada di `app.json`), dan `npx expo-doctor`
-> lulus 20/20. APK development sudah selesai dibangun; build kedua dibatasi ke
-> ABI `arm64-v8a` lewat `expo-build-properties` (`android.buildArchs`) sehingga
-> ukurannya turun dari 325 MB menjadi ±111 MB tanpa mengubah fitur. Yang belum:
-> kredensial FCM — tanpa itu kanal Push berstatus `Skipped` dan APK harus
-> dibangun ulang setelah kredensial diunggah (konfigurasi FCM ikut tertanam).
+> sudah tertaut (`extra.eas.projectId` ada di `app.json`), `npx expo-doctor`
+> lulus 20/20, dan **kredensial FCM V1 sudah terunggah** ke project EAS.
+>
+> **Masih kurang satu file: `google-services.json`.** Expo tetap memerlukan file
+> ini di root project + `android.googleServicesFile` di `app.json`; kredensial
+> FCM V1 di EAS hanya dipakai server untuk mengirim, bukan untuk memberi token
+> ke aplikasi. Tanpa file itu `getExpoPushTokenAsync()` gagal dan tabel
+> `device_tokens` tetap kosong meski banner lokal "Tes notifikasi" muncul.
 
 ### 1. Login EAS (sekali)
 
@@ -85,8 +87,29 @@ Push Android lewat Expo Push Service memerlukan kredensial FCM V1 di akun EAS:
 npx eas-cli@latest credentials
 ```
 
-Pilih platform **Android** → **Push notifications** → unggah service account
-key FCM V1 (dari Firebase Console → Project settings → Service accounts).
+Pilih platform **Android** → **Google Service Account** →
+**Upload a Google Service Account Key** → **Push Notifications (FCM V1)** →
+unggah service account key dari Firebase Console → Project settings →
+Service accounts.
+
+### 3b. `google-services.json` (wajib, sekali)
+
+Kredensial di EAS hanya dipakai server untuk **mengirim** push. Aplikasi juga
+butuh konfigurasi Firebase untuk **menerbitkan** token:
+
+1. Firebase Console → Project settings → **Your apps** → app Android dengan
+   package **`com.anonymous.fleetapp`** (buat bila belum ada).
+2. Unduh **`google-services.json`** → taruh di root `C:\fleet_app`.
+3. Tambahkan ke `app.json`:
+
+   ```json
+   "android": {
+     "googleServicesFile": "./google-services.json"
+   }
+   ```
+
+Tanpa langkah ini, tabel `device_tokens` tetap kosong dan status di layar
+preferensi tetap **"token belum terdaftar"** walaupun banner lokal muncul.
 
 ### 4. Build development client
 
