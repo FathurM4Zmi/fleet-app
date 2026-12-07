@@ -29,8 +29,20 @@ export interface DriverMe {
   appAccessActive: boolean;
 }
 
-export interface DriverTrip {
+/**
+ * FRD-MOB-TRIP-EXECUTION (Kontak — chat M21) — satu pesan pada percakapan driver
+ * dengan penerima untuk sebuah trip.
+ */
+export interface TripMessageWire {
   id: string;
+  tripId: string;
+  sender: 'Driver' | 'Recipient';
+  senderName: string;
+  body: string;
+  sentAt: string;
+}
+
+export interface DriverTrip {  id: string;
   vehicleId: string;
   vehiclePlate: string | null;
   vehicleModel: string | null;
@@ -313,6 +325,15 @@ export interface CoachingSession {
   note: string;
   status: string;
   statusLabel: string;
+  /** Nama coach yang memegang sesi. */
+  coachName: string;
+  /** e.g. `25 Apr 2026`. */
+  dueDate: string;
+  /** `null` bila sesi dibatalkan. */
+  completedDate: string | null;
+  /** Catatan progres yang diisi driver, bila ada. */
+  driverNote: string | null;
+  evidenceCount: number;
 }
 
 export interface Coaching {
@@ -380,6 +401,8 @@ export interface Dna {
   fleetAverage: number;
   updatedAt: string;
   trend: DnaTrendPoint[];
+  /** Weekly safety-component score (FRD-MOB-COACH-04). */
+  safetyTrend?: DnaTrendPoint[];
   components: DnaComponent[];
   insight: { title: string; body: string };
 }

@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-LOGIN-01 — login OTP 6 digit.
+ */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

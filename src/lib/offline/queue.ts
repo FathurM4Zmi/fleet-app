@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { apiRequest, ApiError } from '@/lib/api/client';
+import { isLocalUri, uploadImage } from '@/lib/upload';
 
 const STORAGE_KEY = 'fleetops.driver.outbox';
 const MAX_ATTEMPTS = 5;
@@ -22,6 +23,8 @@ export interface OutboxItem {
   path: string;
   method: 'POST';
   body: unknown;
+  /** Call that must run first (e.g. start a task before submitting its POD). */
+  prelude?: { path: string; method: 'POST'; body: unknown };
   createdAt: string;
   attempts: number;
   lastError?: string;
@@ -94,6 +97,61 @@ async function markFailed(id: string, message: string) {
 }
 
 /**
+ * Uploads every local evidence URI inside a queued body, so a form submitted
+ * offline can still replay once the network returns. Server paths are kept
+ * as-is, which also makes a retry after a partial upload idempotent.
+ */
+async function uploadEvidence(value: unknown, prefix: string): Promise<unknown> {
+  if (typeof value === 'string') {
+    return isLocalUri(value) ? uploadImage(value, prefix) : value;
+  }
+  if (Array.isArray(value)) {
+    const resolved: unknown[] = [];
+    for (const entry of value) resolved.push(await uploadEvidence(entry, prefix));
+    return resolved;
+  }
+  if (value && typeof value === 'object') {
+    const resolved: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      resolved[key] = await uploadEvidence(entry, prefix);
+    }
+    return resolved;
+  }
+  return value;
+}
+
+/** DVIR stores per-item evidence inside `checklistJson`, not only `photoPaths`. */
+async function uploadDvirEvidence(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (typeof body.checklistJson !== 'string') return uploadEvidence(body, 'dvir') as Promise<Record<string, unknown>>;
+
+  let entries: { photoPath?: string | null }[];
+  try {
+    entries = JSON.parse(body.checklistJson) as { photoPath?: string | null }[];
+  } catch {
+    return uploadEvidence(body, 'dvir') as Promise<Record<string, unknown>>;
+  }
+
+  for (const entry of entries) {
+    if (entry.photoPath && isLocalUri(entry.photoPath)) {
+      entry.photoPath = await uploadImage(entry.photoPath, 'dvir');
+    }
+  }
+
+  return {
+    ...body,
+    photoPaths: entries.map((entry) => entry.photoPath).filter(Boolean),
+    checklistJson: JSON.stringify(entries),
+  };
+}
+
+async function resolveEvidence(item: OutboxItem): Promise<unknown> {
+  if (item.kind === 'dvir' && item.body && typeof item.body === 'object' && !Array.isArray(item.body)) {
+    return uploadDvirEvidence(item.body as Record<string, unknown>);
+  }
+  return uploadEvidence(item.body, item.kind);
+}
+
+/**
  * Flush the queue oldest-first. Items that fail with a 4xx (except 408/429) are
  * dropped — retrying a validation error forever would block the queue.
  * Returns the number of items still pending.
@@ -108,7 +166,19 @@ export async function flushOutbox(): Promise<number> {
     const pending = [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     for (const item of pending) {
       try {
-        await apiRequest(item.path, { method: item.method, body: item.body });
+        if (item.prelude) {
+          try {
+            await apiRequest(item.prelude.path, {
+              method: item.prelude.method,
+              body: item.prelude.body,
+            });
+          } catch (error) {
+            // 409 means the object already reached the desired state.
+            if (!(error instanceof ApiError && error.status === 409)) throw error;
+          }
+        }
+        const body = await resolveEvidence(item);
+        await apiRequest(item.path, { method: item.method, body });
         await remove(item.id);
       } catch (error) {
         const apiError = error as ApiError;

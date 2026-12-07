@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-POD-01/04 — bukti tersimpan immutable; notifikasi pelanggan dikirim backend.
+ */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';

@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-PERF-01..05 — KPI pribadi, skeleton loading, tren 7 hari, filter periode, batas lingkup.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

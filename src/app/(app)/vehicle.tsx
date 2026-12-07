@@ -37,10 +37,13 @@ export default function VehicleScreen() {
   const documentsQuery = useVehicleDocuments(vehicleQuery.data?.vehicleId);
 
   // FRD-MOB-VEH-03 — ring skor kesehatan ikut berubah saat server memperbarui DNA.
+  // Backend menerbitkan `vehicle` saat DVIR dan `dna` saat trip/DNA berubah, jadi
+  // kedua scope harus didengar agar skor tidak tertinggal.
   useRealtime('vehicle', () => {
     void vehicleQuery.refetch();
     void documentsQuery.refetch();
   });
+  useRealtime('dna', () => void vehicleQuery.refetch());
   const detail = vehicleQuery.data
     ? toVehicleDetail(
         vehicleQuery.data,

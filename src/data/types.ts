@@ -250,6 +250,13 @@ export interface CoachingSession {
   note: string;
   status: 'done' | 'cancelled';
   statusLabel: string;
+  coachName: string;
+  /** e.g. `25 Apr 2026`. */
+  dueDate: string;
+  /** `null` bila sesi dibatalkan. */
+  completedDate: string | null;
+  driverNote: string | null;
+  evidenceCount: number;
 }
 
 export interface ComplianceChecklistItem {
@@ -337,6 +344,8 @@ export interface DnaSummary {
   /** ISO datetime of the last recalculation. */
   updatedAt: string;
   trend: DnaTrendPoint[];
+  /** Weekly safety-component score, when the backend provides it. */
+  safetyTrend: DnaTrendPoint[];
   components: ScoreComponent[];
   /** Explanation for the latest drop. */
   insight: { title: string; body: string };

@@ -38,13 +38,18 @@ export default function CoachingScreen() {
     (documentsQuery.data ?? []).filter((document) => document.documentType === 'Sertifikat'),
   );
 
+  // FRD-MOB-COACH-04 — pakai komponen "safety" dari DNA, bukan skor komposit.
+  const safetyComponent = dnaQuery.data?.components.find((component) => component.key === 'safety');
   const coachingScore = {
     period: '30 hari terakhir',
-    value: dnaQuery.data?.score ?? 0,
+    value: safetyComponent?.score ?? dnaQuery.data?.score ?? 0,
     max: 100,
-    delta: dnaQuery.data?.delta ?? 0,
+    band: safetyComponent?.band,
   };
-  const coachingTrend = (dnaQuery.data?.trend ?? []).map((point) => ({
+  // FRD-MOB-COACH-04 — grafik memakai tren komponen safety; fallback ke indeks DNA
+  // bila backend lama belum mengirim `safetyTrend`.
+  const safetyTrend = dnaQuery.data?.safetyTrend ?? [];
+  const coachingTrend = (safetyTrend.length > 0 ? safetyTrend : dnaQuery.data?.trend ?? []).map((point) => ({
     label: point.label,
     score: point.score,
   }));
@@ -130,15 +135,19 @@ export default function CoachingScreen() {
             </View>
           </View>
 
+          <Text variant="caption" color="textSecondary">
+            Tren skor safety 12 minggu
+          </Text>
+
           <View style={styles.deltaRow}>
             <View style={styles.deltaPill}>
-              <Icon name="arrowUp" size={15} color={colors.success} />
+              <Icon name="verified" size={15} color={colors.success} />
               <Text variant="labelSm" color="success">
-                +{coachingScore.delta} pts sejak coaching
+                {coachingScore.band ?? 'Belum ada data'}
               </Text>
             </View>
             <Text variant="labelSm" color="textSecondary">
-              Rata-rata fleet: {dnaQuery.data?.fleetAverage ?? 0}
+              Rata-rata DNA fleet: {dnaQuery.data?.fleetAverage ?? 0}
             </Text>
           </View>
         </Card>
@@ -255,49 +264,59 @@ export default function CoachingScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.certGrid}>
+        <Card padded={false} shadow>
           {coachingCertifications.length === 0 ? (
-            <Text variant="caption" color="textSecondary">
-              {documentsQuery.loading
-                ? 'Memuat sertifikasi…'
-                : 'Belum ada sertifikasi atau pelatihan terdaftar.'}
-            </Text>
+            <View style={styles.listEmpty}>
+              <Text variant="caption" color="textSecondary">
+                {documentsQuery.loading
+                  ? 'Memuat sertifikasi…'
+                  : 'Belum ada sertifikasi atau pelatihan terdaftar.'}
+              </Text>
+            </View>
           ) : null}
-          {coachingCertifications.map((document) => {
+          {coachingCertifications.map((document, index) => {
             const tone = DOC_TONE[document.status];
 
             return (
-              <Card key={document.key} style={styles.certCard}>
-                <View style={[styles.certIcon, { backgroundColor: tone.bg }]}>
-                  <Icon
-                    name={DOC_ICON[document.key] ?? 'award'}
-                    size={19}
-                    color={tone.fg}
-                  />
-                </View>
-                <Text variant="labelLg">{document.title}</Text>
-                <Text variant="labelSm" color={document.status === 'valid' ? 'textSecondary' : 'warning'} style={styles.certNote}>
-                  {document.note}
-                </Text>
-
-                <View style={styles.certFooter}>
-                  <View style={[styles.certChip, { backgroundColor: tone.bg }]}>
-                    <Text variant="labelSm" style={{ color: tone.fg }}>
-                      {document.statusLabel}
-                    </Text>
+              <View key={document.key}>
+                <View style={styles.certRow}>
+                  <View style={[styles.certIcon, { backgroundColor: tone.bg }]}>
+                    <Icon name={DOC_ICON[document.key] ?? 'award'} size={19} color={tone.fg} />
                   </View>
-                  {document.hint ? (
-                    <Text variant="labelSm" color="textMuted">
-                      {document.hint}
+
+                  <View style={styles.certBody}>
+                    <Text variant="labelLg">{document.title}</Text>
+                    <Text
+                      variant="caption"
+                      color={document.status === 'valid' ? 'textSecondary' : 'warning'}
+                    >
+                      {document.note}
                     </Text>
-                  ) : (
-                    <Icon name="schedule" size={15} color={tone.fg} />
-                  )}
+
+                    <View style={styles.certFooter}>
+                      <View style={[styles.certChip, { backgroundColor: tone.bg }]}>
+                        <Text variant="labelSm" style={{ color: tone.fg }}>
+                          {document.statusLabel}
+                        </Text>
+                      </View>
+                      {document.hint ? (
+                        <Text variant="labelSm" color="textMuted">
+                          {document.hint}
+                        </Text>
+                      ) : (
+                        <Icon name="schedule" size={15} color={tone.fg} />
+                      )}
+                    </View>
+                  </View>
                 </View>
-              </Card>
+
+                {index < coachingCertifications.length - 1 ? (
+                  <View style={styles.rowDivider} />
+                ) : null}
+              </View>
             );
           })}
-        </View>
+        </Card>
 
         <View style={styles.sectionHead}>
           <Text variant="labelSm" color="textSecondary" style={styles.tracked}>
@@ -309,10 +328,19 @@ export default function CoachingScreen() {
         </View>
 
         <Card padded={false} shadow>
+          {coachingSessions.length === 0 ? (
+            <View style={styles.listEmpty}>
+              <Text variant="caption" color="textSecondary">
+                Belum ada sesi coaching sebelumnya.
+              </Text>
+            </View>
+          ) : null}
           {coachingSessions.map((session, index) => (
             <View key={session.key}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={`Buka detail riwayat ${session.title}`}
+                onPress={() => router.push(`/coaching/session/${session.key}` as never)}
                 style={({ pressed }) => [styles.sessionRow, pressed && styles.pressed]}
               >
                 <View style={styles.sessionBody}>
@@ -430,27 +458,29 @@ const styles = StyleSheet.create({
     borderColor: colors.primaryContainer,
   },
 
-  certGrid: { flexDirection: 'row', gap: spacing.sm + 4 },
-  certCard: { flex: 1, gap: spacing.xs },
+  certRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    padding: spacing.cardPadding,
+  },
   certIcon: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: radius.input,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
   },
-  certNote: { marginTop: 1 },
+  certBody: { flex: 1, gap: 2 },
   certFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     marginTop: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.surfaceLow,
   },
   certChip: { paddingHorizontal: spacing.sm, paddingVertical: 1, borderRadius: radius.sm },
+  listEmpty: { padding: spacing.cardPadding },
 
   sessionRow: {
     flexDirection: 'row',

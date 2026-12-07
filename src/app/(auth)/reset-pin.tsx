@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-LOGIN-01/03 — ganti PIN dengan PIN lama.
+ */
+
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

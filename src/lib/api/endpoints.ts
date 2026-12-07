@@ -32,6 +32,7 @@ import type {
   SettlementSlip,
   TrackingPoint,
   TripAsset,
+  TripMessageWire,
   TripTracking,
   TripWarnings,
   VehicleSpec,
@@ -112,6 +113,11 @@ export const tripApi = {
       method: 'POST',
       body: { actualDistanceKm: actualDistanceKm ?? null },
     }),
+  /** FRD-MOB-TRIP-EXECUTION — riwayat chat dengan penerima. */
+  messages: (id: string, take = 100) =>
+    apiRequest<TripMessageWire[]>(`${BASE}/trips/${id}/messages`, { query: { take } }),
+  sendMessage: (id: string, body: string) =>
+    apiRequest<TripMessageWire>(`${BASE}/trips/${id}/messages`, { method: 'POST', body: { body } }),
 };
 
 /* ── Tracking / rute / warning / aset (M05/M06/M14/M19) ─────────────── */

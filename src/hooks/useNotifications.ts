@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-NOTIF-01/02 — inbox agregat dan badge unread realtime.
+ */
+
 import { useCallback, useMemo } from 'react';
 
 import { toNotification } from '@/data/adapters';

@@ -37,6 +37,7 @@ export default function AppLayout() {
       <Stack.Screen name="dna" />
       <Stack.Screen name="coaching" />
       <Stack.Screen name="coaching/update" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="coaching/session/[sessionKey]" />
       <Stack.Screen name="compliance" />
       <Stack.Screen name="compliance/incident" />
       <Stack.Screen name="activity" />

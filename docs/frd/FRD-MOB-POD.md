@@ -24,7 +24,7 @@ Foto + tanda tangan + (opsional) scan + geo + timestamp.
 
 ## Wording
 - "Bukti pengiriman tersimpan."
-- "Foto atau tanda tangan penerima wajib diisi."
+- "Foto dan tanda tangan penerima wajib diisi."
 - "Tersimpan offline. Akan tersinkron saat online."
 
 ---

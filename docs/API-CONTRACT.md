@@ -2,7 +2,8 @@
 
 Dokumen ini adalah **sumber tunggal** pemetaan layar `fleet-app` (React Native / Expo)
 ke endpoint backend. Setiap baris sudah diverifikasi terhadap controller di
-`GenZysFleetOps-be/src/GenZysFleetOps.Api/Controllers/`.
+`GenZysFleetOps-be/src/GenZysFleetOps.Api/Controllers/` pada 2026-11-26
+(`DriverAppController` 59 rute + `DriverAuthController` 6 rute = 65).
 
 - Base URL: `{API}/api/driver`
 - Auth: `Authorization: Bearer <JWT>` — klaim `driver_id` adalah **satu-satunya**
@@ -23,6 +24,7 @@ ke endpoint backend. Setiap baris sudah diverifikasi terhadap controller di
 | Minta OTP | `POST /auth/otp/request` | `{ identifier }` → `202`, `devCode` hanya di Development |
 | Verifikasi OTP | `POST /auth/otp/verify` | `{ identifier, code }` |
 | Login QR | `POST /auth/qr` | `{ token }` (token 10 menit) |
+| Refresh sesi | `POST /auth/refresh` | `{ refreshToken }` → sesi baru (auto-login) |
 | Ganti PIN | `POST /auth/pin/change` | `{ currentPin, newPin }` |
 
 Aturan: PIN 6 digit, 5 percobaan gagal → lock 15 menit; OTP 5 menit, maks 5 percobaan;
@@ -37,6 +39,7 @@ identifier ambigu (telepon dipakai >1 driver) ditolak.
 | Ubah kontak | `PUT /me` `{ name, phone }` | hanya nama & nomor HP; `driverId` dari klaim token |
 | Dokumen | `GET /documents` | daftar dokumen driver + status valid/expiring/expired |
 | Detail dokumen | `GET /documents/{id}` | baris detail + status |
+| Ganti foto dokumen | `POST /documents/{id}/photo` `{ photoPath }` | unggah ulang foto dokumen |
 
 ## 3. Trip (M04)
 
@@ -47,20 +50,35 @@ identifier ambigu (telepon dipakai >1 driver) ditolak.
 | Terima | `POST /trips/{id}/accept` |
 | Tolak (alasan wajib) | `POST /trips/{id}/decline` `{ reason }` |
 | Mulai | `POST /trips/{id}/start` |
+| Tiba di tujuan | `POST /trips/{id}/arrive` |
 | Selesai | `POST /trips/{id}/complete` `{ actualDistanceKm? }` |
 
 `GET /trips/{id}` mengembalikan detail perjalanan lengkap (`tripCode`, `origin`,
 `destination`, `shipper`, `cargo`, `weightKg`, `recipientName`, `instruction`,
 `preTripDone`, `postTripDone`).
 
+## 3a. Chat penerima per trip (M21)
+
+| Aksi | Endpoint |
+|---|---|
+| Riwayat percakapan | `GET /trips/{id}/messages?take=` |
+| Kirim pesan | `POST /trips/{id}/messages` `{ body }` |
+
+Respons satu pesan: `{ id, tripId, sender, senderName, body, sentAt }` dengan
+`sender` = `Driver` atau `Recipient`. Riwayat append-only (maks 1000 karakter per
+pesan); driver hanya bisa membuka trip miliknya (`404` untuk trip driver lain).
+Pesan baru disiarkan lewat SignalR scope `chat`.
+
 ## 4. Rute, Posisi, Peringatan (M05/M06/M14)
 
 | Layar | Endpoint |
 |---|---|
 | Peta & posisi | `GET /trips/{id}/tracking` — posisi terakhir + jejak 6 jam, `isLive` ≤ 10 menit |
+| Kirim posisi | `POST /trips/{id}/positions` `{ latitude, longitude, speed?, heading? }` |
 | Rute disarankan | `GET /trips/{id}/routes` |
 | Pilih rute | `POST /trips/{id}/routes/{routeId}/select` |
 | Peringatan trip | `GET /trips/{id}/warnings` — aktif + riwayat, SLA |
+| Resolusi peringatan | `POST /trips/{id}/warnings/{alertId}/resolve` `{ reason }` — alasan wajib |
 
 ## 5. DVIR (M17)
 
@@ -94,8 +112,8 @@ gagal → unit `OutOfService` (BRL-004).
 | Kirim POD | `POST /tasks/{id}/pod` |
 | Gagal antar | `POST /tasks/{id}/fail` `{ reason }` |
 
-Body POD: `{ photoPath?, signaturePath?, notes?, latitude, longitude, capturedAt }` —
-minimal satu bukti (foto/tanda tangan/catatan), geo + waktu wajib.
+Body POD: `{ photoPath, signaturePath, notes?, latitude, longitude, capturedAt }` —
+foto **dan** tanda tangan wajib, geo + waktu wajib; catatan opsional.
 `tripId` dipakai mobile untuk mencari task milik trip yang sedang dibuka.
 
 ## 6a. Unggah bukti (foto/signature)
@@ -115,10 +133,11 @@ damage, insiden) memakai endpoint ini lebih dulu.
 |---|---|
 | Log BBM | `GET /fuel?take=` |
 | Catat BBM | `POST /fuel` |
+| SPBU terdekat | `GET /fuel/stations?take=` |
 | Kartu BBM | `GET /fuel-card` (null bila tidak ada) |
 | Transaksi kartu | `GET /fuel-card/transactions?take=` |
 
-Body catat BBM: `{ vehicleId, liters, amount, odometerKm, station, receiptPath, tripId?, notes? }`.
+Body catat BBM: `{ vehicleId, liters, amount, odometerKm, station, receiptPath, tripId?, notes?, latitude?, longitude?, locationName? }`.
 `receiptPath` **wajib**; kendaraan harus pernah ditugaskan ke driver (403 bila bukan).
 
 ## 8. Notifikasi (M12)
@@ -127,14 +146,17 @@ Body catat BBM: `{ vehicleId, liters, amount, odometerKm, station, receiptPath, 
 |---|---|
 | Daftar | `GET /notifications?isRead=&page=&pageSize=` |
 | Tandai dibaca | `POST /notifications/{id}/read` |
+| Preferensi | `GET /notification-preferences` · `PUT /notification-preferences` `{ notificationType, isEnabled }` |
+| Daftar token push | `POST /devices` `{ token, platform }` |
+| Lepas token push | `POST /devices/unregister` `{ token }` |
 
 ## 9. Coaching, Kinerja, Aktivitas, DNA (M20/M10/M11/M13)
 
 | Layar | Endpoint | Sumber data |
 |---|---|---|
 | Coaching | `GET /coaching` | `coaching_plans` |
-| Update progres | `POST /coaching/{planId}/progress` `{ status: "InProgress"\|"Completed" }` | |
-| Kinerja | `GET /performance` | trip, DVIR, safety event, insiden 30 hari |
+| Update progres | `POST /coaching/{planId}/progress` `{ status: "InProgress"\|"Completed", note?, evidencePaths? }` | |
+| Kinerja | `GET /performance` | trip, DVIR, safety event, insiden, BBM (pengisian penuh) 30 hari |
 | Aktivitas | `GET /activity?days=&take=` | `audit_logs` (user_id driver) |
 | DNA | `GET /dna` | 12 minggu: OTP 35%, safety 30%, inspeksi 20%, kepatuhan 15% |
 
@@ -172,9 +194,12 @@ Koreksi odometer: satu pengajuan `Pending` per kendaraan (409 bila dobel); nilai
 | Layar | Endpoint |
 |---|---|
 | Pendapatan | `GET /settlement?months=3` |
+| Slip periode | `GET /settlements/{period}` — `period` = `yyyy-MM` atau `current` |
+| Unduh PDF slip | `GET /settlements/{period}/pdf` — butuh header Bearer, bukan link biasa |
 
 Dihitung dari trip selesai × `rate_cards.rate_per_km`. Status selalu **"Estimasi"**
-sampai modul finansial menutup periode — jangan tampilkan sebagai "Dibayar".
+(atau **"Tarif belum ditetapkan"** bila rate card kosong) sampai modul finansial
+menutup periode — jangan tampilkan sebagai "Dibayar".
 
 ---
 
@@ -184,24 +209,27 @@ sampai modul finansial menutup periode — jangan tampilkan sebagai "Dibayar".
   relevan (accept trip, submit DVIR harian ditolak 409, koreksi odometer 409).
 - Mobile wajib menyimpan antrean lokal (DVIR, POD, BBM, damage, insiden) dan
   mengirim ulang saat online. Backend tidak menyediakan endpoint batch.
+- Bukti foto/tanda tangan pada item antrean boleh masih berupa URI lokal
+  (`file:`, `content:`, `ph:`, `data:`); outbox mengunggahnya lewat `POST /uploads`
+  lalu menggantinya dengan `path` server sebelum mengirim payload.
 - `GET` tidak memiliki efek samping.
 
 ## Ringkasan jumlah
 
 | Grup | Endpoint |
 |---|---|
-| Auth driver | 5 |
-| Profil & beranda | 3 |
-| Trip, tracking, rute, warning, aset | 12 |
+| Auth driver | 6 |
+| Profil, beranda, dokumen | 6 |
+| Trip, chat, tracking, rute, warning, aset | 17 |
 | DVIR | 3 |
 | POD/task | 4 |
 | Unggah bukti | 1 |
-| BBM & kartu | 4 |
-| Notifikasi | 2 |
+| BBM & kartu | 5 |
+| Notifikasi & perangkat | 6 |
 | Coaching/kinerja/aktivitas/DNA | 5 |
 | Kerusakan/safety/kepatuhan | 5 |
-| Kendaraan/dokumen | 6 |
-| Settlement | 1 |
-| **Subtotal `/api/driver`** | **51** |
+| Kendaraan | 4 |
+| Settlement | 3 |
+| **Subtotal `/api/driver`** | **65** |
 | Provisioning admin (`api/drivers/{id}/app-access`, `/qr-token`) | 2 |
-| **Total driver-facing** | **53** |
+| **Total driver-facing** | **67** |

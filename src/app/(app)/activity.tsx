@@ -91,14 +91,6 @@ export default function ActivityScreen() {
       />
 
       <ScreenBody bottomPadding={spacing.xxl}>
-        <View style={styles.banner}>
-          <Icon name="verified" size={22} color={colors.primary} />
-          <Text variant="caption" color="primary" style={styles.bannerText}>
-            Hanya aktivitas Anda sendiri yang ditampilkan. Data ini tidak dapat diubah atau
-            dihapus.
-          </Text>
-        </View>
-
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -200,18 +192,6 @@ export default function ActivityScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   tracked: { letterSpacing: 0.8, textTransform: 'uppercase' },
-
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm + 4,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    backgroundColor: colors.infoContainer,
-  },
-  bannerText: { flex: 1 },
 
   chipsScroll: { marginTop: spacing.md, marginHorizontal: -spacing.gutter },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.gutter },

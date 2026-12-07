@@ -668,8 +668,30 @@ describe('coaching', () => {
         ],
       },
       sessions: [
-        { key: 's1', title: 'Coaching 1', note: 'Pengereman', status: 'Completed', statusLabel: 'Selesai' },
-        { key: 's2', title: 'Coaching 2', note: 'Dibatalkan', status: 'Cancelled', statusLabel: 'Batal' },
+        {
+          key: 's1',
+          title: 'Coaching 1',
+          note: 'Pengereman',
+          status: 'Completed',
+          statusLabel: 'Selesai',
+          coachName: 'Rina',
+          dueDate: '10 Nov 2026',
+          completedDate: '09 Nov 2026',
+          driverNote: 'Sudah latihan',
+          evidenceCount: 2,
+        },
+        {
+          key: 's2',
+          title: 'Coaching 2',
+          note: 'Dibatalkan',
+          status: 'Cancelled',
+          statusLabel: 'Batal',
+          coachName: 'Rina',
+          dueDate: '12 Nov 2026',
+          completedDate: null,
+          driverNote: null,
+          evidenceCount: 0,
+        },
       ],
     };
 

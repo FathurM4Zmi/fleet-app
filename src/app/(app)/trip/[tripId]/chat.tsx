@@ -14,36 +14,35 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { Card, EmptyState, Screen, ScreenHeader, Text } from '@/components/ui';
+import { useTripMessages } from '@/hooks/api/useDriverData';
+import { useRealtime } from '@/hooks/useRealtime';
 import { useTrip } from '@/hooks/useTrip';
+import { tripApi } from '@/lib/api/endpoints';
+import type { TripMessageWire } from '@/lib/api/types';
+import { formatTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
-interface ChatMessage {
-  id: string;
-  text: string;
-  /** `true` for messages the driver wrote. */
-  mine: boolean;
-  time: string;
-}
-
-const clock = () => {
-  const date = new Date();
-  return `${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}`;
-};
-
 /**
- * Recipient contact + message thread.
+ * FRD-MOB-TRIP-EXECUTION (Kontak — chat M21) — percakapan driver dengan penerima.
  *
- * The backend has no messaging endpoint yet, so the thread lives in local state
- * only — it is a UI prototype, not a delivery channel. The call button is real:
- * it hands the recipient's number to the device dialer.
+ * Riwayat dibaca dari `GET /api/driver/trips/{id}/messages`; pesan driver dikirim
+ * lewat `POST` yang sama sehingga bertahan setelah app ditutup. Balasan penerima
+ * masuk dari kanal pelanggan di backend dan tampil lewat event realtime `chat`.
+ * Tombol telepon tetap memakai dialer perangkat.
  */
 export default function TripChatScreen() {
   const insets = useSafeAreaInsets();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const { trip } = useTrip(tripId);
+  const query = useTripMessages(tripId);
 
   const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pending, setPending] = useState<TripMessageWire[]>([]);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+
+  // Pesan baru dari server (balasan penerima) langsung tampil.
+  useRealtime('chat', () => void query.refetch());
 
   if (!trip) {
     return (
@@ -59,44 +58,43 @@ export default function TripChatScreen() {
   }
 
   const recipient = trip.recipient;
-
-  // Seeded lazily so the greeting carries the real trip code.
-  const seed: ChatMessage[] = [
-    {
-      id: 'seed-1',
-      text: `Selamat pagi, saya ${recipient.name}. Untuk pengiriman ${trip.code} hari ini, barang sudah siap diterima di gudang.`,
-      mine: false,
-      time: '08.12',
-    },
-    {
-      id: 'seed-2',
-      text: 'Baik, saya sedang menuju lokasi. Estimasi tiba 30 menit lagi.',
-      mine: true,
-      time: '08.15',
-    },
-    {
-      id: 'seed-3',
-      text: 'Siap, saya tunggu. Tolong kabari saat sudah di gerbang ya.',
-      mine: false,
-      time: '08.16',
-    },
-  ];
-
-  const thread = messages.length > 0 ? messages : seed;
+  const messages = [...(query.data ?? []), ...pending];
 
   const call = () => {
     if (!recipient.phone) return;
     Linking.openURL(`tel:${recipient.phone.replace(/[^+\d]/g, '')}`);
   };
 
-  const send = () => {
+  const send = async () => {
     const text = draft.trim();
-    if (!text) return;
-    setMessages([
-      ...thread,
-      { id: `local-${Date.now()}`, text, mine: true, time: clock() },
-    ]);
+    if (!text || !tripId || sending) return;
+
+    const optimistic: TripMessageWire = {
+      id: `local-${Date.now()}`,
+      tripId,
+      sender: 'Driver',
+      senderName: 'Saya',
+      body: text,
+      sentAt: new Date().toISOString(),
+    };
+
+    setPending((previous) => [...previous, optimistic]);
     setDraft('');
+    setSending(true);
+    setSendError(null);
+
+    try {
+      await tripApi.sendMessage(tripId, text);
+      setPending((previous) => previous.filter((message) => message.id !== optimistic.id));
+      await query.refetch();
+    } catch {
+      // Kembalikan teks ke composer supaya driver tidak mengetik ulang.
+      setPending((previous) => previous.filter((message) => message.id !== optimistic.id));
+      setDraft(text);
+      setSendError('Pesan gagal terkirim. Periksa koneksi lalu coba lagi.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -157,28 +155,57 @@ export default function TripChatScreen() {
             ) : null}
           </Card>
 
-          {thread.map((message) => (
-            <View
-              key={message.id}
-              style={[
-                styles.bubbleRow,
-                message.mine ? styles.bubbleRowMine : styles.bubbleRowTheirs,
-              ]}
-            >
-              <View style={[styles.bubble, message.mine ? styles.bubbleMine : styles.bubbleTheirs]}>
-                <Text variant="bodyMd" color={message.mine ? 'onPrimary' : 'onSurface'}>
-                  {message.text}
+          {query.loading && messages.length === 0 ? (
+            <Text variant="bodyMd" color="textSecondary" style={styles.notice}>
+              Memuat percakapan…
+            </Text>
+          ) : null}
+
+          {!query.loading && query.error && messages.length === 0 ? (
+            <View style={styles.notice}>
+              <Text variant="bodyMd" color="critical">
+                Percakapan gagal dimuat.
+              </Text>
+              <Pressable
+                onPress={() => void query.refetch()}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+              >
+                <Text variant="labelMd" color="primaryContainer">
+                  Coba lagi
                 </Text>
-                <Text
-                  variant="labelSm"
-                  color={message.mine ? 'onPrimary' : 'textMuted'}
-                  style={styles.bubbleTime}
-                >
-                  {message.time}
-                </Text>
-              </View>
+              </Pressable>
             </View>
-          ))}
+          ) : null}
+
+          {!query.loading && !query.error && messages.length === 0 ? (
+            <Text variant="bodyMd" color="textSecondary" style={styles.notice}>
+              Belum ada pesan. Mulai percakapan dengan penerima lewat kolom di bawah.
+            </Text>
+          ) : null}
+
+          {messages.map((message) => {
+            const mine = message.sender === 'Driver';
+            return (
+              <View
+                key={message.id}
+                style={[styles.bubbleRow, mine ? styles.bubbleRowMine : styles.bubbleRowTheirs]}
+              >
+                <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
+                  <Text variant="bodyMd" color={mine ? 'onPrimary' : 'onSurface'}>
+                    {message.body}
+                  </Text>
+                  <Text
+                    variant="labelSm"
+                    color={mine ? 'onPrimary' : 'textMuted'}
+                    style={styles.bubbleTime}
+                  >
+                    {formatTime(message.sentAt)}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
 
           <Pressable
             onPress={() => router.push(`/trip/${trip.id}`)}
@@ -194,32 +221,39 @@ export default function TripChatScreen() {
         </ScrollView>
 
         <View style={[styles.composer, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <View style={styles.inputShell}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              placeholder="Tulis pesan…"
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-              multiline
-              maxLength={500}
-              onSubmitEditing={send}
-              returnKeyType="send"
-            />
+          {sendError ? (
+            <Text variant="labelSm" color="critical" style={styles.sendError}>
+              {sendError}
+            </Text>
+          ) : null}
+          <View style={styles.composerRow}>
+            <View style={styles.inputShell}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                placeholder="Tulis pesan…"
+                placeholderTextColor={colors.textMuted}
+                style={styles.input}
+                multiline
+                maxLength={1000}
+                onSubmitEditing={() => void send()}
+                returnKeyType="send"
+              />
+            </View>
+            <Pressable
+              onPress={() => void send()}
+              disabled={draft.trim().length === 0 || sending}
+              accessibilityRole="button"
+              accessibilityLabel="Kirim pesan"
+              style={({ pressed }) => [
+                styles.sendButton,
+                (draft.trim().length === 0 || sending) && styles.sendDisabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon name="send" size={20} color={colors.onPrimary} />
+            </Pressable>
           </View>
-          <Pressable
-            onPress={send}
-            disabled={draft.trim().length === 0}
-            accessibilityRole="button"
-            accessibilityLabel="Kirim pesan"
-            style={({ pressed }) => [
-              styles.sendButton,
-              draft.trim().length === 0 && styles.sendDisabled,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Icon name="send" size={20} color={colors.onPrimary} />
-          </Pressable>
         </View>
       </KeyboardAvoidingView>
     </Screen>
@@ -258,6 +292,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
   },
+  notice: { gap: spacing.xs, alignItems: 'flex-start' },
+  retry: { paddingVertical: spacing.xs },
   bubbleRow: { flexDirection: 'row' },
   bubbleRowMine: { justifyContent: 'flex-end' },
   bubbleRowTheirs: { justifyContent: 'flex-start' },
@@ -284,15 +320,19 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.sm,
+    gap: spacing.xs,
     paddingHorizontal: spacing.gutter,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
     backgroundColor: colors.surface,
   },
+  composerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.sm,
+  },
+  sendError: { paddingHorizontal: spacing.xs },
   inputShell: {
     flex: 1,
     minHeight: 44,

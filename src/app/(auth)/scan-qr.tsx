@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-LOGIN-01 — login QR sekali-pakai.
+ */
+
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';

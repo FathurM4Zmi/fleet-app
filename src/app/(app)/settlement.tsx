@@ -16,17 +16,18 @@ import {
 import { toSettlement } from '@/data/adapters';
 import type { SettlementStep, SettlementStepState } from '@/data/types';
 import { useSettlement } from '@/hooks/api/useDriverData';
+import { useRealtime } from '@/hooks/useRealtime';
 import { settlementApi } from '@/lib/api/endpoints';
 import type { SettlementSlip } from '@/lib/api/types';
 import { formatDate, formatNumber } from '@/lib/format';
 import { downloadSettlementPdf } from '@/lib/settlement';
 import { colors, radius, spacing } from '@/theme';
 
+// FRD-MOB-SET-04 — alur settlement mengikuti backend: trip selesai → verifikasi → pembayaran.
 const STEPS: SettlementStep[] = [
-  { key: 'draft', label: 'Draft', state: 'done' },
-  { key: 'submitted', label: 'Diajukan', state: 'done' },
-  { key: 'approved', label: 'Disetujui', state: 'active' },
-  { key: 'paid', label: 'Dibayar', state: 'upcoming' },
+  { key: 'trip', label: 'Trip selesai', state: 'done' },
+  { key: 'verify', label: 'Verifikasi supervisor', state: 'active' },
+  { key: 'pay', label: 'Pembayaran', state: 'upcoming' },
 ];
 
 const STEP_LABEL_COLOR: Record<SettlementStepState, 'secondary' | 'primary' | 'textMuted'> = {
@@ -38,6 +39,11 @@ const STEP_LABEL_COLOR: Record<SettlementStepState, 'secondary' | 'primary' | 't
 export default function SettlementScreen() {
   const query = useSettlement(3);
   const data = query.data ? toSettlement(query.data) : undefined;
+
+  // FRD-MOB-SETTLE-04 — settlement dihitung dari trip selesai × tarif aktif, jadi layar
+  // dimuat ulang saat trip selesai (scope `trips`) atau tarif berubah (scope `settlement`).
+  useRealtime('trips', () => void query.refetch());
+  useRealtime('settlement', () => void query.refetch());
 
   const [slipOpen, setSlipOpen] = useState(false);
   const [slip, setSlip] = useState<SettlementSlip | null>(null);
@@ -226,13 +232,6 @@ export default function SettlementScreen() {
             </Text>
           </View>
         </Card>
-
-        <View style={styles.notice}>
-          <Icon name="lock" size={20} color={colors.secondary} />
-          <Text variant="bodyMd" color="onSurfaceVariant" style={styles.noticeText}>
-            Data ini hanya dapat dibaca. Koreksi settlement diajukan lewat supervisor.
-          </Text>
-        </View>
 
         <Card shadow style={styles.section}>
           <View style={styles.cardHead}>
@@ -473,17 +472,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.divider,
   },
 
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm + 4,
-    marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.surfaceLow,
-  },
   noticeText: { flex: 1 },
 
   sodNote: { marginTop: spacing.sm, marginBottom: spacing.xs, textAlign: 'center' },

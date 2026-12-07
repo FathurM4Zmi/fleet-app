@@ -19,7 +19,7 @@ import { safetyApi } from '@/lib/api/endpoints';
 import { currentAddress } from '@/lib/geo';
 import { enqueue } from '@/lib/offline/queue';
 import { capturePhoto } from '@/lib/photo';
-import { uploadImage } from '@/lib/upload';
+import { uploadImage, isLocalUri } from '@/lib/upload';
 import { colors, radius, shadows, spacing, typography } from '@/theme';
 
 const MAX_CHRONOLOGY = 500;
@@ -97,43 +97,41 @@ export default function IncidentReportScreen() {
     if (!canSubmit || !vehicle) return;
     setSaving(true);
     setError(null);
+
+    // Keep local URIs until each upload succeeds so an offline report keeps
+    // its photos and is uploaded during the next sync.
+    const payload = {
+      vehicleId: vehicle.vehicleId,
+      category,
+      severity,
+      location: location.trim(),
+      chronology: chronology.trim(),
+      description: description.trim(),
+      occurredAt: new Date().toISOString(),
+      photoPaths: [...photos],
+    };
+
     try {
-      const photoPaths: string[] = [];
-      for (const uri of photos) {
-        // A local file:// URI is not valid server evidence; fail instead.
-        photoPaths.push(await uploadImage(uri, 'insiden'));
-      }
-
-      const payload = {
-        vehicleId: vehicle.vehicleId,
-        category,
-        severity,
-        location: location.trim(),
-        chronology: chronology.trim(),
-        description: description.trim(),
-        occurredAt: new Date().toISOString(),
-        photoPaths,
-      };
-
-      try {
-        await safetyApi.reportIncident(payload);
-      } catch (caught) {
-        if (caught instanceof ApiError && caught.isNetworkError) {
-          await enqueue({
-            kind: 'incident',
-            label: `Insiden ${category}`,
-            path: '/api/driver/incidents',
-            method: 'POST',
-            body: payload,
-          });
-        } else {
-          throw caught;
+      for (let index = 0; index < payload.photoPaths.length; index += 1) {
+        if (isLocalUri(payload.photoPaths[index])) {
+          payload.photoPaths[index] = await uploadImage(payload.photoPaths[index], 'insiden');
         }
       }
-
+      await safetyApi.reportIncident(payload);
       setSubmitted(true);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Gagal mengirim laporan insiden.');
+      if (caught instanceof ApiError && caught.isNetworkError) {
+        await enqueue({
+          kind: 'incident',
+          label: `Insiden ${category}`,
+          path: '/api/driver/incidents',
+          method: 'POST',
+          body: payload,
+        });
+        setSubmitted(true);
+      } else {
+        setError(caught instanceof Error ? caught.message : 'Gagal mengirim laporan insiden.');
+      }
     } finally {
       setSaving(false);
     }

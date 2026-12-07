@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-DVIR-01/04 — checklist per template; item gagal wajib foto.
+ */
+
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';

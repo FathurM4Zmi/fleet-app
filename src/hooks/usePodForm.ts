@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-POD-03 — draft POD offline dan unggah bukti saat online.
+ */
+
 import { useCallback, useMemo } from 'react';
 
 import { toPod } from '@/data/adapters';
@@ -6,7 +10,7 @@ import { ApiError } from '@/lib/api/client';
 import { taskApi } from '@/lib/api/endpoints';
 import { currentPosition } from '@/lib/geo';
 import { enqueue } from '@/lib/offline/queue';
-import { uploadImage } from '@/lib/upload';
+import { uploadImage, isLocalUri } from '@/lib/upload';
 import { isPodComplete } from '@/lib/validation';
 import { useApiQuery } from '@/hooks/api/useApiQuery';
 import { useAppStore } from '@/store/app';
@@ -40,19 +44,12 @@ export function usePodForm(tripId: string | undefined) {
       const geo = (await currentPosition()) ?? FALLBACK_GEO;
       const capturedAt = new Date().toISOString();
 
-      // Never enqueue a local file URI: the server stores the string as-is and
-      // the evidence would be unreadable. A failed upload aborts the submission.
-      const photoPaths: string[] = [];
-      for (const uri of draft.photoUris) {
-        photoPaths.push(await uploadImage(uri, 'pod'));
-      }
-
-      const signaturePath = await uploadImage(draft.signatureUri, 'ttd');
-      const notes = [draft.recipientName, draft.scannedCode].filter(Boolean).join(' • ');
+      // Keep local URIs in the payload until the upload succeeds so an offline
+      // POD is queued with its evidence and uploaded during sync.
       const payload = {
-        photoPath: photoPaths[0] ?? null,
-        signaturePath,
-        notes: notes || null,
+        photoPath: draft.photoUris[0] ?? null,
+        signaturePath: draft.signatureUri,
+        notes: [draft.recipientName, draft.scannedCode].filter(Boolean).join(' • ') || null,
         latitude: geo.lat,
         longitude: geo.lng,
         capturedAt,
@@ -60,11 +57,19 @@ export function usePodForm(tripId: string | undefined) {
 
       // Starting the task is a separate state transition: queueing only the POD
       // while the task is still "Assigned" would fail with 409 on retry.
-      if (task.status === 'Assigned') {
-        await taskApi.start(task.id);
-      }
+      const prelude =
+        task.status === 'Assigned'
+          ? { path: `/api/driver/tasks/${task.id}/start`, method: 'POST' as const, body: null }
+          : undefined;
 
       try {
+        if (payload.photoPath && isLocalUri(payload.photoPath)) {
+          payload.photoPath = await uploadImage(payload.photoPath, 'pod');
+        }
+        if (isLocalUri(payload.signaturePath)) {
+          payload.signaturePath = await uploadImage(payload.signaturePath, 'ttd');
+        }
+        if (prelude) await taskApi.start(task.id);
         await taskApi.deliver(task.id, payload);
         await taskQuery.refetch();
       } catch (error) {
@@ -75,6 +80,7 @@ export function usePodForm(tripId: string | undefined) {
             path: `/api/driver/tasks/${task.id}/pod`,
             method: 'POST',
             body: payload,
+            prelude,
           });
         } else {
           throw error;
@@ -85,7 +91,7 @@ export function usePodForm(tripId: string | undefined) {
         type: 'pod/save',
         pod: {
           tripId,
-          photoUris: photoPaths,
+          photoUris: payload.photoPath ? [payload.photoPath] : [],
           hasSignature: true,
           recipientName: draft.recipientName,
           scannedCode: draft.scannedCode,

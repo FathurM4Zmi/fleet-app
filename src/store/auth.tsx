@@ -5,6 +5,7 @@ import { authApi } from '@/lib/api/endpoints';
 import type { LoginResponse } from '@/lib/api/types';
 import { clearSession, currentRefreshToken, currentToken, loadSession, saveSession, type StoredSession } from '@/lib/auth/session';
 import { registerForPush, unregisterPush } from '@/lib/push';
+import { clearQueryCache } from '@/lib/queryCache';
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       void clearSession();
+      void clearQueryCache();
       setSession(null);
       setStatus('anonymous');
     });
@@ -118,6 +120,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Pending offline items are intentionally kept: dropping them on logout
     // would silently lose submitted evidence. They flush on the next login.
     await unregisterPush();
+    // Cache baca (mis. daftar trip offline) milik akun ini harus dibuang supaya
+    // tidak tampil pada driver berikutnya yang login di perangkat yang sama.
+    await clearQueryCache();
     await clearSession();
     setSession(null);
     setStatus('anonymous');

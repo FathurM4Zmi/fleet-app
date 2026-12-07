@@ -8,11 +8,17 @@ import {
 } from '@/lib/offline/queue';
 
 const mockApiRequest = jest.fn();
+const mockUploadImage = jest.fn();
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+jest.mock('@/lib/upload', () => ({
+  isLocalUri: (uri: string) => /^(file:|content:|ph:|assets-library:|blob:|data:image\/)/i.test(uri),
+  uploadImage: (...args: unknown[]) => mockUploadImage(...args),
+}));
 
 jest.mock('@/lib/api/client', () => {
   class MockApiError extends Error {
@@ -46,6 +52,7 @@ describe('offline outbox', () => {
   beforeEach(async () => {
     jest.useFakeTimers({ now: new Date('2026-01-01T08:00:00.000Z') });
     mockApiRequest.mockReset();
+    mockUploadImage.mockReset();
     await clearOutbox();
     await loadOutbox();
   });
@@ -127,5 +134,70 @@ describe('offline outbox', () => {
     }
 
     expect(getOutbox()).toHaveLength(0);
+  });
+
+  it('uploads local evidence before replaying the request', async () => {
+    mockApiRequest.mockResolvedValue(undefined);
+    mockUploadImage.mockImplementation(async (uri: string) => `uploads/${uri.split('/').pop()}`);
+
+    await enqueue({
+      kind: 'pod',
+      label: 'POD',
+      path: '/api/driver/tasks/1/pod',
+      method: 'POST',
+      body: { photoPath: 'file:///tmp/a.jpg', signaturePath: 'uploads/ttd/x.png' },
+    });
+
+    await flushOutbox();
+
+    const body = mockApiRequest.mock.calls[0][1].body;
+    expect(body.photoPath).toBe('uploads/a.jpg');
+    expect(body.signaturePath).toBe('uploads/ttd/x.png');
+    expect(mockUploadImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('uploads DVIR checklist photos and keeps photoPaths in sync', async () => {
+    mockApiRequest.mockResolvedValue(undefined);
+    mockUploadImage.mockResolvedValue('uploads/dvir/lampu.jpg');
+
+    await enqueue({
+      kind: 'dvir',
+      label: 'DVIR',
+      path: '/api/driver/dvir',
+      method: 'POST',
+      body: {
+        photoPaths: ['file:///tmp/lampu.jpg'],
+        checklistJson: JSON.stringify([
+          { id: 'lampu', result: 'fail', photoPath: 'file:///tmp/lampu.jpg' },
+        ]),
+      },
+    });
+
+    await flushOutbox();
+
+    const body = mockApiRequest.mock.calls[0][1].body;
+    expect(JSON.parse(body.checklistJson)[0].photoPath).toBe('uploads/dvir/lampu.jpg');
+    expect(body.photoPaths).toEqual(['uploads/dvir/lampu.jpg']);
+    expect(mockUploadImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs the prelude first and tolerates an already-started task', async () => {
+    mockApiRequest.mockRejectedValueOnce(apiError(409, 'already started'));
+    mockApiRequest.mockResolvedValueOnce(undefined);
+
+    await enqueue({
+      kind: 'pod',
+      label: 'POD',
+      path: '/api/driver/tasks/1/pod',
+      method: 'POST',
+      body: { photoPath: 'uploads/pod/a.jpg' },
+      prelude: { path: '/api/driver/tasks/1/start', method: 'POST', body: null },
+    });
+
+    const pending = await flushOutbox();
+
+    expect(pending).toBe(0);
+    expect(mockApiRequest.mock.calls[0][0]).toBe('/api/driver/tasks/1/start');
+    expect(mockApiRequest.mock.calls[1][0]).toBe('/api/driver/tasks/1/pod');
   });
 });

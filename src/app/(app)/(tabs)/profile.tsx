@@ -16,10 +16,10 @@ import {
   useVehicle,
 } from '@/hooks/api/useDriverData';
 import { profileApi } from '@/lib/api/endpoints';
-import { formatDate, scoreTone } from '@/lib/format';
+import { scoreTone } from '@/lib/format';
 import { emptyDriver } from '@/store/app';
 import { useAuth } from '@/store/auth';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 interface MenuEntry {
   key: string;
@@ -256,15 +256,6 @@ export default function ProfileScreen() {
             </View>
           </View>
         </Card>
-
-        {/* FRD-MOB-PROFILE-03 — data inti hanya boleh diubah administrator. */}
-        <View style={styles.note}>
-          <Icon name="lock" size={18} color={colors.secondary} />
-          <Text variant="caption" color="secondary" style={styles.noteText}>
-            Data ini hanya dapat diubah oleh administrator. SIM berlaku sampai{' '}
-            {driver.licenseExpiry ? formatDate(driver.licenseExpiry) : '—'}.
-          </Text>
-        </View>
 
         {/* DNA + vehicle strip */}
         <View style={styles.strip}>
@@ -564,18 +555,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   docLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
-  note: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: '#F3F4F6',
-    ...shadows.card,
-  },
-  noteText: { flex: 1 },
   logout: {
     flexDirection: 'row',
     alignItems: 'center',

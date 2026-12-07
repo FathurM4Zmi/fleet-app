@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-DVIR-02 — draft DVIR tersimpan lokal dan masuk antrian sync.
+ */
+
 import { useCallback, useMemo } from 'react';
 
 import { serializeChecklist, type ChecklistEntry } from '@/data/adapters';
@@ -5,7 +9,7 @@ import type { DvirItem, DvirResult } from '@/data/types';
 import { dvirApi } from '@/lib/api/endpoints';
 import { ApiError } from '@/lib/api/client';
 import { enqueue } from '@/lib/offline/queue';
-import { uploadImage } from '@/lib/upload';
+import { uploadImage, isLocalUri } from '@/lib/upload';
 import { isDvirItemComplete } from '@/lib/validation';
 import { useAppStore } from '@/store/app';
 
@@ -25,39 +29,39 @@ export function useDvirForm(tripId: string | undefined, inspectionType: 'pre' | 
     async (vehicleId: string) => {
       if (!tripId || !inspection) return;
 
-      const checklist: ChecklistEntry[] = [];
-      for (const item of items) {
-        let photoPath: string | undefined;
-        if (item.photoUri) {
-          // A local file:// URI is not valid server evidence; fail the submit
-          // instead of storing an unreadable path.
-          photoPath = await uploadImage(item.photoUri, 'dvir');
-        }
-        checklist.push({
-          id: item.id,
-          label: item.label,
-          group: item.group,
-          result: item.result,
-          note: item.note,
-          photoPath,
-        });
-      }
+      // Keep the local URI until the upload succeeds: if the driver is offline
+      // the queue uploads it on replay instead of dropping the inspection.
+      const checklist: ChecklistEntry[] = items.map((item) => ({
+        id: item.id,
+        label: item.label,
+        group: item.group,
+        result: item.result,
+        note: item.note,
+        photoPath: item.photoUri,
+      }));
 
-      const failed = checklist.filter((entry) => entry.result === 'fail');
-      const payload = {
-        vehicleId,
-        inspectionType: inspectionType === 'pre' ? ('PreTrip' as const) : ('PostTrip' as const),
-        odometerKm: inspection.odometerKm,
-        passed: failed.length === 0,
-        defectNotes: failed.length
-          ? failed.map((entry) => `${entry.label}${entry.note ? `: ${entry.note}` : ''}`).join('; ')
-          : null,
-        photoPaths: checklist.map((entry) => entry.photoPath).filter(Boolean) as string[],
-        checklistJson: serializeChecklist(checklist),
+      const buildPayload = () => {
+        const failed = checklist.filter((entry) => entry.result === 'fail');
+        return {
+          vehicleId,
+          inspectionType: inspectionType === 'pre' ? ('PreTrip' as const) : ('PostTrip' as const),
+          odometerKm: inspection.odometerKm,
+          passed: failed.length === 0,
+          defectNotes: failed.length
+            ? failed.map((entry) => `${entry.label}${entry.note ? `: ${entry.note}` : ''}`).join('; ')
+            : null,
+          photoPaths: checklist.map((entry) => entry.photoPath).filter(Boolean) as string[],
+          checklistJson: serializeChecklist(checklist),
+        };
       };
 
       try {
-        await dvirApi.submit(payload);
+        for (const entry of checklist) {
+          if (entry.photoPath && isLocalUri(entry.photoPath)) {
+            entry.photoPath = await uploadImage(entry.photoPath, 'dvir');
+          }
+        }
+        await dvirApi.submit(buildPayload());
       } catch (error) {
         if (error instanceof ApiError && error.isNetworkError) {
           await enqueue({
@@ -65,7 +69,7 @@ export function useDvirForm(tripId: string | undefined, inspectionType: 'pre' | 
             label: `DVIR ${inspectionType === 'pre' ? 'Pre-Trip' : 'Post-Trip'}`,
             path: '/api/driver/dvir',
             method: 'POST',
-            body: payload,
+            body: buildPayload(),
           });
         } else {
           throw error;

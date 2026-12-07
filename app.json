@@ -66,10 +66,29 @@
       ],
       "@maplibre/maplibre-react-native",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": ["arm64-v8a"]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e686e766-70e3-4e8b-a5e1-1e5f8b6c905b"
+      }
+    },
+    "owner": "fathur123"
   }
 }

@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-HOME-01 / INBOX-01 — kartu trip dengan aksi terima/tolak.
+ */
+
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';

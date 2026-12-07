@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-TRIPEXEC-01/02/04 — detail trip, transisi status, dan aksi kontekstual.
+ */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 

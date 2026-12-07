@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/lib/api/client';
+import { readQueryCache, writeQueryCache } from '@/lib/queryCache';
 
 export interface ApiQueryResult<T> {
   data: T | undefined;
@@ -16,13 +17,18 @@ export interface ApiQueryResult<T> {
 /**
  * Minimal fetch-on-mount hook. Deliberately not a cache: every screen owns its
  * own data and `refetch` is called after a mutation or a pull-to-refresh.
+ *
+ * `cacheKey` opt-in menyimpan hasil sukses terakhir ke AsyncStorage supaya
+ * layar yang wajib tetap terbaca saat offline (FRD-MOB-INBOX-04) tidak kosong
+ * setelah app ditutup. Tanpa `cacheKey`, perilakunya sama seperti sebelumnya.
  */
 export function useApiQuery<T>(
   fetcher: () => Promise<T>,
   deps: readonly unknown[] = [],
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; cacheKey?: string } = {},
 ): ApiQueryResult<T> {
   const enabled = options.enabled ?? true;
+  const cacheKey = options.cacheKey;
   const [data, setDataState] = useState<T | undefined>(undefined);
   const [error, setError] = useState<ApiError | undefined>(undefined);
   const [loading, setLoading] = useState(enabled);
@@ -51,6 +57,7 @@ export function useApiQuery<T>(
         if (!mounted.current) return;
         setDataState(result);
         setError(undefined);
+        if (cacheKey) void writeQueryCache(cacheKey, result);
       } catch (caught) {
         if (!mounted.current) return;
         setError(caught instanceof ApiError ? caught : new ApiError(0, 'Terjadi kesalahan.'));
@@ -60,8 +67,22 @@ export function useApiQuery<T>(
         setRefreshing(false);
       }
     },
-    [enabled],
+    [enabled, cacheKey],
   );
+
+  // Tampilkan salinan terakhir lebih dulu saat offline; fetch tetap berjalan dan
+  // menimpa cache begitu server menjawab.
+  useEffect(() => {
+    if (!enabled || !cacheKey) return;
+    let cancelled = false;
+    void readQueryCache<T>(cacheKey).then((cached) => {
+      if (cancelled || cached === undefined) return;
+      setDataState((previous) => previous ?? cached);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, cacheKey]);
 
   useEffect(() => {
     if (!enabled) return;

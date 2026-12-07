@@ -189,14 +189,6 @@ export default function FuelCardScreen() {
             ))}
           </View>
         </View>
-
-        {/* Notice */}
-        <View style={styles.notice}>
-          <Icon name="lock" size={20} color={colors.onSurfaceVariant} />
-          <Text variant="caption" color="onSurfaceVariant" style={styles.flex}>
-            Transaksi bertanda tidak dapat diedit oleh driver.
-          </Text>
-        </View>
       </ScrollView>
     </Screen>
   );
@@ -421,16 +413,5 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(252,232,232,0.7)',
     borderTopWidth: 1,
     borderTopColor: '#FEE2E2',
-  },
-
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-    padding: spacing.md + 2,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: '#F3F4F6',
   },
 });

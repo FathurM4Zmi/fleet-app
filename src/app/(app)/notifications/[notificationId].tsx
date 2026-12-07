@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-NOTIF-03 — deep-link dari notifikasi ke layar trip terkait.
+ */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';

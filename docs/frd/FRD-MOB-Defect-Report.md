@@ -17,9 +17,9 @@ Kendaraan, kategori, deskripsi, severity (Low/Medium/High/Out-of-service), foto.
 Severity Out-of-service → kendaraan ditandai tidak layak + notifikasi dispatcher.
 **AC**: Given severity=Out-of-service, When submit, Then kendaraan ditandai tidak layak dan dispatcher diberi notifikasi.
 
-## FRD-MOB-DEF-03 Foto Wajib High+
-Foto wajib untuk severity ≥ High.
-**AC**: Given severity=High dan foto kosong, When submit, Then ditolak dengan pesan foto wajib.
+## FRD-MOB-DEF-03 Foto Wajib Semua Severity
+Foto wajib untuk semua severity sebagai bukti audit (backend menolak laporan tanpa foto).
+**AC**: Given foto kosong, When submit, Then ditolak dengan pesan foto wajib.
 
 ## FRD-MOB-DEF-04 Auto-WO dari DVIR
 Temuan DVIR otomatis tampil sebagai WO open di layar ini.
@@ -35,7 +35,7 @@ Submit kerusakan dapat dilakukan tanpa sinyal, sync idempotent.
 
 ## Wording
 - "Jadwal perawatan preventif terlewat."
-- "Foto kerusakan wajib untuk tingkat High atau Out-of-service."
+- "Foto kerusakan wajib dilampirkan sebagai bukti audit."
 
 ---
 

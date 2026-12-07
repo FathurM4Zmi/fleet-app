@@ -21,7 +21,7 @@ import { ApiError } from '@/lib/api/client';
 import { safetyApi } from '@/lib/api/endpoints';
 import { formatRelative } from '@/lib/format';
 import { enqueue } from '@/lib/offline/queue';
-import { uploadImage } from '@/lib/upload';
+import { uploadImage, isLocalUri } from '@/lib/upload';
 import { colors, radius, shadows, spacing, typography } from '@/theme';
 
 const CATEGORIES = ['Mesin', 'Rem', 'Ban', 'Kelistrikan', 'Body', 'Lainnya'] as const;
@@ -55,7 +55,6 @@ export default function DamageReportScreen() {
 
   const [category, setCategory] = useState<string>('Mesin');
   const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]>('Rendah');
-  const requiresPhoto = severity === 'Tinggi' || severity === 'Berhenti Layanan';
   const [description, setDescription] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
@@ -78,51 +77,46 @@ export default function DamageReportScreen() {
 
   const submit = async () => {
     if (photos.length === 0) {
-      setError(
-        requiresPhoto
-          ? 'Foto kerusakan wajib untuk tingkat High atau Out-of-service.'
-          : 'Foto kerusakan wajib dilampirkan.',
-      );
+      setError('Foto kerusakan wajib dilampirkan sebagai bukti audit.');
       return;
     }
     if (!canSubmit || !vehicle) return;
     setSaving(true);
     setError(null);
+
+    // Keep local URIs until each upload succeeds so an offline report keeps
+    // its photos and is uploaded during the next sync.
+    const payload = {
+      vehicleId: vehicle.vehicleId,
+      category,
+      severity,
+      description: description.trim(),
+      photoPaths: [...photos],
+    };
+
     try {
-      const photoPaths: string[] = [];
-      for (const uri of photos) {
-        // Local URIs are rejected by the server as evidence; abort instead.
-        photoPaths.push(await uploadImage(uri, 'kerusakan'));
-      }
-
-      const payload = {
-        vehicleId: vehicle.vehicleId,
-        category,
-        severity,
-        description: description.trim(),
-        photoPaths,
-      };
-
-      try {
-        await safetyApi.reportDamage(payload);
-      } catch (caught) {
-        if (caught instanceof ApiError && caught.isNetworkError) {
-          await enqueue({
-            kind: 'damage',
-            label: `Kerusakan ${category}`,
-            path: '/api/driver/damage',
-            method: 'POST',
-            body: payload,
-          });
-        } else {
-          throw caught;
+      for (let index = 0; index < payload.photoPaths.length; index += 1) {
+        if (isLocalUri(payload.photoPaths[index])) {
+          payload.photoPaths[index] = await uploadImage(payload.photoPaths[index], 'kerusakan');
         }
       }
-
+      await safetyApi.reportDamage(payload);
       setSubmitted(true);
       void reportsQuery.refetch();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Gagal mengirim laporan kerusakan.');
+      if (caught instanceof ApiError && caught.isNetworkError) {
+        await enqueue({
+          kind: 'damage',
+          label: `Kerusakan ${category}`,
+          path: '/api/driver/damage',
+          method: 'POST',
+          body: payload,
+        });
+        setSubmitted(true);
+        void reportsQuery.refetch();
+      } else {
+        setError(caught instanceof Error ? caught.message : 'Gagal mengirim laporan kerusakan.');
+      }
     } finally {
       setSaving(false);
     }
@@ -301,8 +295,8 @@ export default function DamageReportScreen() {
             <Text variant="labelMd" color="textSecondary" style={styles.upper}>
               FOTO DEFECT
             </Text>
-            <Text variant="labelMd" color={requiresPhoto ? 'critical' : 'secondary'}>
-              {requiresPhoto ? 'Wajib untuk severity ini' : 'Opsional'}
+            <Text variant="labelMd" color="critical">
+              Wajib (bukti audit)
             </Text>
           </View>
           <View style={styles.photoRow}>

@@ -1,6 +1,6 @@
 # Dokumentasi Mobile — GenZys FleetOps Driver App (`fleet-app`)
 
-Dokumentasi aplikasi mobile driver (**React Native / Expo SDK 57**). Semua layar mobile ditarik dari modul
+Dokumentasi aplikasi mobile driver (**React Native / Expo SDK 58**). Semua layar mobile ditarik dari modul
 otoritatif `MODULE-MAP-v2.md` (M01–M22) dan selaras dengan `FRD.md` + folder BE.
 
 **Rantai dokumen:** BRD induk (`BR-xxx`/`BRL-xxx`) → **BRD-Mobile** (`MBR-xxx`/`MBRL-xxx`, driver-focused)
@@ -17,6 +17,8 @@ fleet-app/docs/
 ├── RELASI-MOBILE-DESKTOP.md      # Peta relasi + traceability MBR ↔ PRD/FRD ↔ desktop
 ├── QUICK-REFERENCE.md            # Ringkasan 23 layar + MBR
 ├── API-CONTRACT.md               # Peta layar → endpoint backend (sumber tunggal)
+├── FRD-TRACEABILITY.md           # 109 requirement FRD-MOB → file implementasi + status
+├── TEST-ON-DEVICE.md             # Uji chat di Expo Go + push OS via development build
 ├── prd/
 │   ├── PRD-Mobile-Driver-App.md  # PRD INDUK (screen inventory + prinsip)
 │   ├── PRD-MOB-Login-Driver.md   # M01
@@ -51,9 +53,11 @@ fleet-app/docs/
 - **Kebutuhan bisnis mobile**: 30 `MBR-xxx` + 16 `MBRL-xxx` (aturan mobile)
 - **PRD**: 24 (1 induk + 23 layar)
 - **FRD**: 23 (per layar)
-- **Layar mobile**: 23 (driver-facing, mencakup M01–M22)
+- **Layar mobile**: 23 layar utama (driver-facing, mencakup M01–M22) + sub-layar alur
+  (mis. `coaching/session/[sessionKey]`, `dvir/[tripId]/history`, `vehicle/odometer/submitted`)
 - **Platform**: React Native + Expo Router (Android prioritas, iOS target berikutnya)
-- **Kontrak API**: `API-CONTRACT.md` — 23 layar → 51 endpoint driver (terverifikasi ke controller BE)
+- **Kontrak API**: `API-CONTRACT.md` — 23 layar → 65 endpoint driver (terverifikasi ke controller BE)
+- **Traceability FRD**: `FRD-TRACEABILITY.md` — 109 requirement `FRD-MOB-*` dipetakan ke file + status
 
 ## Layar → Modul Sumber → Kebutuhan → Folder BE
 | # | Layar | Modul | MBR | Folder BE |

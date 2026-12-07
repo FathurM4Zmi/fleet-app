@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-HOME-02 / INBOX-03 — tolak trip wajib alasan.
+ */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';

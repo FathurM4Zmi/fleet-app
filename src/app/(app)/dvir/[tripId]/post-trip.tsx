@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-DVIR-01/02/04 — checklist post-trip dengan foto defect wajib.
+ */
+
 import { useLocalSearchParams } from 'expo-router';
 
 import { DvirForm } from '@/components/DvirForm';

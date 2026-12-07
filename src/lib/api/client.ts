@@ -1,4 +1,6 @@
 import { Platform } from 'react-native';
+import { File, UploadType } from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 
 import { API_BASE_URL, API_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from './config';
 
@@ -88,10 +90,9 @@ function buildUrl(path: string, query?: RequestOptions['query']) {
   return params.length ? `${url}?${params.join('&')}` : url;
 }
 
-async function parseError(response: Response): Promise<ApiError> {
-  const text = await response.text().catch(() => '');
+function parseErrorText(text: string, status: number): ApiError {
   if (!text) {
-    return new ApiError(response.status, `Permintaan gagal (${response.status}).`);
+    return new ApiError(status, `Permintaan gagal (${status}).`);
   }
   try {
     const payload = JSON.parse(text) as {
@@ -100,15 +101,33 @@ async function parseError(response: Response): Promise<ApiError> {
       message?: string;
       errors?: Record<string, string[]>;
     };
-    const message = payload.detail ?? payload.message ?? payload.title ?? `Permintaan gagal (${response.status}).`;
-    return new ApiError(response.status, message, payload.detail, payload.errors);
+    const message = payload.detail ?? payload.message ?? payload.title ?? `Permintaan gagal (${status}).`;
+    return new ApiError(status, message, payload.detail, payload.errors);
   } catch {
-    return new ApiError(response.status, text.slice(0, 200));
+    return new ApiError(status, text.slice(0, 200));
   }
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+  return parseErrorText(await response.text().catch(() => ''), response.status);
 }
 
 function notifyUnauthorized(status: number) {
   if (status === 401) unauthorizedHandler?.();
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Maps a native upload response to the stored path, or throws the server error. */
+function finishUpload(body: string, status: number): { path: string; url: string } {
+  if (status < 200 || status >= 300) {
+    const error = parseErrorText(body, status);
+    notifyUnauthorized(error.status);
+    throw error;
+  }
+  return parseUploadResponse(body, status);
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -208,16 +227,62 @@ export async function apiUpload(
   file: { uri: string; name: string; type: string },
   field = 'file',
 ): Promise<{ path: string; url: string }> {
+  const token = await tokenProvider();
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+
+  // Native: `fetch` + FormData with a `file://` URI fails with
+  // "Network request failed" on the new architecture even when the API is
+  // reachable, so the photo goes through expo-file-system's native uploader.
+  // The SDK 58 `File.upload` API is tried first; the legacy `uploadAsync`
+  // stays as a fallback because it is not registered in every Expo Go build.
+  if (Platform.OS !== 'web' && /^(file|content|ph|assets-library):/i.test(file.uri)) {
+    const url = `${API_BASE_URL}${path}`;
+    const failures: string[] = [];
+
+    try {
+      const uploaded = await new File(file.uri).upload(url, {
+        httpMethod: 'POST',
+        uploadType: UploadType.MULTIPART,
+        fieldName: field,
+        mimeType: file.type,
+        headers,
+      });
+      return finishUpload(uploaded.body, uploaded.status);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      failures.push(`File.upload: ${messageOf(error)}`);
+    }
+
+    try {
+      const uploaded = await FileSystem.uploadAsync(url, file.uri, {
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        fieldName: field,
+        mimeType: file.type,
+        headers,
+      });
+      return finishUpload(uploaded.body, uploaded.status);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      failures.push(`uploadAsync: ${messageOf(error)}`);
+    }
+
+    throw new ApiError(
+      0,
+      `Tidak dapat mengunggah foto. Periksa koneksi.${__DEV__ ? ` (${API_BASE_URL}) [${failures.join(' | ')}]` : ''}`,
+    );
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
 
   try {
     const form = new FormData();
-    // React Native accepts the `{ uri, name, type }` shape directly. Never set
-    // Content-Type by hand: the runtime has to add the multipart boundary.
-    // On web there is no such shape: FormData would stringify the object to
-    // "[object Object]", the request would arrive without a file part and the
-    // server answers 400. Fetch the blob:/data: URI into a real Blob first.
+    // On web there is no `{ uri, name, type }` shape: FormData would stringify
+    // the object. Fetch the blob:/data: URI into a real Blob first.
     if (Platform.OS === 'web') {
       const blob = await (await fetch(file.uri)).blob();
       form.append(field, blob, file.name);
@@ -225,13 +290,9 @@ export async function apiUpload(
       form.append(field, file as unknown as Blob);
     }
 
-    const token = await tokenProvider();
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : null),
-      },
+      headers,
       body: form,
       signal: controller.signal,
     });
@@ -247,11 +308,9 @@ export async function apiUpload(
     if ((error as Error)?.name === 'AbortError') {
       throw new ApiError(0, 'Unggahan melebihi batas waktu. Periksa koneksi lalu coba lagi.');
     }
-    // Dev builds print the resolved host: a stale LAN IP is the usual cause of
-    // a network-level upload failure while login (cached session) still works.
     throw new ApiError(
       0,
-      `Tidak dapat mengunggah foto. Periksa koneksi.${__DEV__ ? ` (${API_BASE_URL})` : ''}`,
+      `Tidak dapat mengunggah foto. Periksa koneksi.${__DEV__ ? ` (${API_BASE_URL}) [fetch: ${messageOf(error)}]` : ''}`,
     );
   } finally {
     clearTimeout(timeout);

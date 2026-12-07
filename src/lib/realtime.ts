@@ -18,7 +18,9 @@ export type RealtimeScope =
   | 'dna'
   | 'tracking'
   | 'vehicle'
-  | 'alerts';
+  | 'alerts'
+  | 'chat'
+  | 'settlement';
 
 type Listener = (scope: string) => void;
 

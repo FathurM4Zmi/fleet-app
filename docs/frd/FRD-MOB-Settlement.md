@@ -22,8 +22,8 @@ Bila rate card kelas kendaraan belum ada, tampilkan pesan jelas.
 **AC**: Given rate card belum ditetapkan, When dibuka, Then pesan "Rate card belum ditetapkan" tampil, bukan angka salah.
 
 ## FRD-MOB-SET-04 Status Settlement
-Status Draft/Diajukan/Disetujui/Dibayar; update via notifikasi M12.
-**AC**: Given status settlement berubah, When notifikasi M12 diterima, Then status terbaru tampil.
+Status periode "Estimasi" atau "Tarif belum ditetapkan"; alur Trip selesai → Verifikasi supervisor → Pembayaran. Layar memuat ulang saat trip selesai atau rate card berubah (SignalR scope `trips`/`settlement`).
+**AC**: Given trip selesai atau rate card berubah, When SignalR push, Then status & langkah terbaru tampil tanpa refresh manual.
 
 ## FRD-MOB-SET-05 Riwayat Periode
 Daftar settlement periode sebelumnya.

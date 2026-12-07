@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -166,43 +167,42 @@ export default function FuelLogScreen() {
     if (!canSubmit || !receiptUri || saving) return;
     setSaving(true);
     setError(null);
+
+    // Keep the local URI until the upload succeeds so an offline entry keeps
+    // its receipt and is uploaded during the next sync.
+    const payload = {
+      vehicleId,
+      liters: litersValue,
+      amount: total,
+      odometerKm: odometerValue,
+      station: station.trim() || null,
+      receiptPath: receiptUri,
+      tripId: nextTrip?.id ?? null,
+      notes: null,
+      latitude: coords?.latitude ?? null,
+      longitude: coords?.longitude ?? null,
+      locationName: coords
+        ? station.trim() || `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`
+        : null,
+    };
+
     try {
-      const receiptPath = await uploadImage(receiptUri, 'bbm');
-      const payload = {
-        vehicleId,
-        liters: litersValue,
-        amount: total,
-        odometerKm: odometerValue,
-        station: station.trim() || null,
-        receiptPath,
-        tripId: nextTrip?.id ?? null,
-        notes: null,
-        latitude: coords?.latitude ?? null,
-        longitude: coords?.longitude ?? null,
-        locationName: coords
-          ? station.trim() || `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`
-          : null,
-      };
-
-      try {
-        await fuelApi.submit(payload);
-      } catch (caught) {
-        if (caught instanceof ApiError && caught.isNetworkError) {
-          await enqueue({
-            kind: 'fuel',
-            label: `BBM ${litersValue} L`,
-            path: '/api/driver/fuel',
-            method: 'POST',
-            body: payload,
-          });
-        } else {
-          throw caught;
-        }
-      }
-
+      payload.receiptPath = await uploadImage(payload.receiptPath, 'bbm');
+      await fuelApi.submit(payload);
       setSubmitted(true);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Gagal menyimpan catatan BBM.');
+      if (caught instanceof ApiError && caught.isNetworkError) {
+        await enqueue({
+          kind: 'fuel',
+          label: `BBM ${litersValue} L`,
+          path: '/api/driver/fuel',
+          method: 'POST',
+          body: payload,
+        });
+        setSubmitted(true);
+      } else {
+        setError(caught instanceof Error ? caught.message : 'Gagal menyimpan catatan BBM.');
+      }
     } finally {
       setSaving(false);
     }
@@ -308,7 +308,7 @@ export default function FuelLogScreen() {
               </View>
               <View style={styles.bannerActionRow}>
                 <Pressable
-                  onPress={() => setOdometer(String(lastOdometer))}
+                  onPress={() => router.push('/vehicle/odometer')}
                   accessibilityRole="button"
                   style={styles.bannerAction}
                 >

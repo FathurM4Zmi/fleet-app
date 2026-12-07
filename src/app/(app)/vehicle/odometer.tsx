@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-VEH-01/04 — koreksi odometer untuk kendaraan milik driver.
+ */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -14,11 +18,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { Button, EmptyState, Screen, ScreenHeader, Text } from '@/components/ui';
-import { toVehicle } from '@/data/adapters';
-import { useVehicle } from '@/hooks/api/useDriverData';
+import { toOdometerCorrection, toVehicle } from '@/data/adapters';
+import { useOdometerCorrections, useVehicle } from '@/hooks/api/useDriverData';
 import { ApiError } from '@/lib/api/client';
 import { vehicleApi } from '@/lib/api/endpoints';
-import { formatKm } from '@/lib/format';
+import { formatDateTime, formatKm } from '@/lib/format';
 import { enqueue } from '@/lib/offline/queue';
 import { capturePhoto } from '@/lib/photo';
 import { uploadImage } from '@/lib/upload';
@@ -29,8 +33,14 @@ const MAX_REASON = 200;
 export default function OdometerCorrectionScreen() {
   const insets = useSafeAreaInsets();
   const vehicleQuery = useVehicle();
+  const correctionsQuery = useOdometerCorrections();
   const vehicle = vehicleQuery.data ? toVehicle(vehicleQuery.data) : undefined;
   const recordedKm = vehicle?.odometerKm ?? 0;
+
+  // Backend hanya mengizinkan satu pengajuan Pending per kendaraan (409 bila dobel).
+  const pendingCorrection = (correctionsQuery.data ?? [])
+    .map(toOdometerCorrection)
+    .find((entry) => entry.status === 'pending' && entry.vehicleId === vehicle?.id);
 
   const [requested, setRequested] = useState('');
   const [reason, setReason] = useState('');
@@ -40,6 +50,8 @@ export default function OdometerCorrectionScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const requestedKm = Number(requested) || 0;
+  // `pendingCorrection` sengaja tidak mematikan tombol: driver tetap bisa menekan
+  // "Ajukan Koreksi" dan mendapat penjelasan, bukan tombol mati tanpa sebab.
   const canSubmit =
     Boolean(vehicle) &&
     requestedKm > 0 &&
@@ -60,6 +72,12 @@ export default function OdometerCorrectionScreen() {
 
   const submit = async () => {
     if (!canSubmit || !vehicle) return;
+    // Backend menolak pengajuan kedua (409). Dicek lebih awal supaya foto tidak
+    // terunggah sia-sia hanya untuk ditolak.
+    if (pendingCorrection) {
+      setError('Masih ada pengajuan koreksi odometer yang menunggu persetujuan supervisor.');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -89,7 +107,12 @@ export default function OdometerCorrectionScreen() {
 
       router.replace('/vehicle/odometer/submitted');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Gagal mengajukan koreksi.');
+      if (caught instanceof ApiError && caught.status === 409) {
+        setError('Masih ada pengajuan koreksi odometer yang menunggu persetujuan supervisor.');
+        void correctionsQuery.refetch();
+      } else {
+        setError(caught instanceof Error ? caught.message : 'Gagal mengajukan koreksi.');
+      }
     } finally {
       setSaving(false);
     }
@@ -140,6 +163,24 @@ export default function OdometerCorrectionScreen() {
                 Nilai odometer saat ini lebih rendah dari catatan sebelumnya
               </Text>
             </View>
+
+            {pendingCorrection ? (
+              <View style={styles.alert}>
+                <Icon name="schedule" size={20} color={colors.warning} />
+                <View style={styles.flex}>
+                  <Text variant="labelMd" color="warning">
+                    Masih ada pengajuan menunggu persetujuan
+                  </Text>
+                  <Text variant="caption" color="secondary">
+                    {formatKm(pendingCorrection.requestedKm)} • diajukan{' '}
+                    {formatDateTime(pendingCorrection.submittedAt)}
+                  </Text>
+                  <Text variant="caption" color="secondary">
+                    Ajukan koreksi baru setelah pengajuan ini diputuskan supervisor.
+                  </Text>
+                </View>
+              </View>
+            ) : null}
 
             {/* Comparison */}
             <View style={styles.compare}>

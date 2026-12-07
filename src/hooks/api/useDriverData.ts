@@ -9,7 +9,12 @@ export const useMe = () => useApiQuery(profileApi.me);
 
 /** Trip list + detail. */
 export const useTripList = (params: { status?: string; take?: number } = {}) =>
-  useApiQuery(() => tripApi.list(params), [params.status, params.take]);
+  useApiQuery(() => tripApi.list(params), [params.status, params.take], {
+    // FRD-MOB-INBOX-04 — inbox tetap terbaca saat offline setelah app dibuka ulang.
+    cacheKey: `trips:${params.status ?? 'all'}:${params.take ?? 'default'}`,
+  });
+export const useTripMessages = (tripId: string | undefined) =>
+  useApiQuery(() => tripApi.messages(tripId as string), [tripId], { enabled: Boolean(tripId) });
 
 export const useTripDetail = (tripId: string | undefined) =>
   useApiQuery(() => tripApi.detail(tripId as string), [tripId], { enabled: Boolean(tripId) });

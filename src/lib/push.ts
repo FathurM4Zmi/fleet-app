@@ -20,9 +20,36 @@ type NotificationsModule = typeof import('expo-notifications');
 let modulePromise: Promise<NotificationsModule | null> | null = null;
 let registeredToken: string | null = null;
 
+/**
+ * Expo Go (Android, SDK 53+) mencetak dua peringatan push saat modul dimuat,
+ * padahal notifikasi lokal — satu-satunya jalur yang tersedia di Expo Go —
+ * tetap dipakai sebagai banner fallback. Peringatan itu disaring hanya selama
+ * impor; peringatan/error lain tetap diteruskan apa adanya.
+ */
+const EXPO_GO_IMPORT_WARNINGS = [
+  'Push notifications (remote notifications) are unavailable in Expo Go',
+  '`expo-notifications` functionality is not fully supported in Expo Go',
+];
+
+async function importNotifications(): Promise<NotificationsModule> {
+  const originalWarn = console.warn;
+  console.warn = (...args: Parameters<typeof console.warn>) => {
+    const first = args[0];
+    if (typeof first === 'string' && EXPO_GO_IMPORT_WARNINGS.some((text) => first.includes(text))) {
+      return;
+    }
+    originalWarn(...args);
+  };
+  try {
+    return await import('expo-notifications');
+  } finally {
+    console.warn = originalWarn;
+  }
+}
+
 function loadNotifications(): Promise<NotificationsModule | null> {
   if (Platform.OS === 'web') return Promise.resolve(null);
-  modulePromise ??= import('expo-notifications').catch(() => null);
+  modulePromise ??= importNotifications().catch(() => null);
   return modulePromise;
 }
 
@@ -66,8 +93,7 @@ export async function registerForPush(): Promise<void> {
     }
     if (status !== 'granted') return;
 
-    const projectId =
-      Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+    const projectId = pushProjectId();
     if (!projectId) return; // Belum `eas init` — push belum bisa didaftarkan.
 
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
@@ -94,6 +120,31 @@ export async function unregisterPush(): Promise<void> {
 /** True bila perangkat ini sudah terdaftar di Expo Push Service. */
 export function pushRegistered(): boolean {
   return registeredToken !== null;
+}
+
+/**
+ * Alasan push OS aktif/tidak — dipakai layar preferensi agar pengujian di
+ * perangkat tidak menebak-nebak. `expo-go` dan `no-project-id` memang tidak
+ * bisa menerima push (lihat docs/TEST-ON-DEVICE.md).
+ */
+export type PushStatus = 'web' | 'expo-go' | 'no-project-id' | 'registered' | 'not-registered';
+
+export function pushStatus(): PushStatus {
+  if (Platform.OS === 'web') return 'web';
+  // Expo Go berjalan sebagai storeClient; modul push tidak tersedia di sana.
+  if (Constants.executionEnvironment === 'storeClient') return 'expo-go';
+  if (!pushProjectId()) return 'no-project-id';
+  return registeredToken ? 'registered' : 'not-registered';
+}
+
+/** Potongan token untuk dicocokkan dengan log server tanpa membocorkan token penuh. */
+export function pushTokenPreview(): string | null {
+  if (!registeredToken) return null;
+  return `${registeredToken.slice(0, 12)}…${registeredToken.slice(-6)}`;
+}
+
+function pushProjectId(): string | undefined {
+  return Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 }
 
 /**

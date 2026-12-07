@@ -95,13 +95,6 @@ export default function DvirHistoryScreen() {
               description="Inspeksi pre-trip dan post-trip akan tampil di sini setelah dikirim."
             />
           )}
-
-          <View style={styles.footerNote}>
-            <Icon name="lock" size={15} color={colors.textMuted} />
-            <Text variant="labelSm" color="textSecondary">
-              Riwayat bersifat read-only (FRD-MOB-DVIR)
-            </Text>
-          </View>
         </View>
       </ScreenBody>
 
@@ -205,11 +198,4 @@ const styles = StyleSheet.create({
   },
   metaCell: { width: '50%', gap: 2 },
 
-  footerNote: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: spacing.lg,
-  },
 });

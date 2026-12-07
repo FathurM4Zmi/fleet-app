@@ -1,3 +1,7 @@
+/**
+ * FRD-MOB-VEH-01/04 — konfirmasi koreksi odometer terkirim/antre.
+ */
+
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';

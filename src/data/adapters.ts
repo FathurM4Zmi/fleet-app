@@ -363,6 +363,7 @@ export function toDna(dto: DnaWire): DnaSummary {
     fleetAverage: dto.fleetAverage,
     updatedAt: dto.updatedAt,
     trend: dto.trend,
+    safetyTrend: dto.safetyTrend ?? [],
     components: dto.components.map(
       (component): ScoreComponent => ({
         key: component.key,
@@ -453,6 +454,11 @@ export function toCoaching(dto: CoachingWire): {
       note: s.note,
       status: SESSION_STATUS(s.status),
       statusLabel: s.statusLabel,
+      coachName: s.coachName,
+      dueDate: s.dueDate,
+      completedDate: s.completedDate ?? null,
+      driverNote: s.driverNote ?? null,
+      evidenceCount: s.evidenceCount ?? 0,
     })),
     milestones,
   };

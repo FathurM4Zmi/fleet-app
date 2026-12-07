@@ -17,7 +17,7 @@ Volume, odometer, harga, stasiun, foto struk.
 **AC**: Given volume 0, When submit, Then ditolak dengan "Volume BBM harus lebih dari 0 liter." (mirror FRD-M07-02).
 
 ## FRD-MOB-FUEL-03 Odometer Tidak Turun
-**AC**: Given odometer turun, When submit, Then wajib mode koreksi + alasan (mirror FRD-M02-04).
+**AC**: Given odometer turun, When submit, Then submit diblokir dan tombol "Ajukan Koreksi" membuka form koreksi odometer (alasan wajib).
 
 ## FRD-MOB-FUEL-04 Offline
 **AC**: Given offline, When simpan, Then tersimpan lokal & sync saat online.

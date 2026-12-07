@@ -10,6 +10,14 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 };
 
 /**
+ * A camera/picker URI that still has to be uploaded. Server paths (`uploads/…`)
+ * and absolute URLs are already usable as evidence and must be left untouched.
+ */
+export function isLocalUri(uri: string): boolean {
+  return /^(file:|content:|ph:|assets-library:|blob:|data:image\/)/i.test(uri);
+}
+
+/**
  * Uploads a locally captured photo and returns the server path that is stored in
  * `photoPaths` / `receiptPath`. Photos that already point at the server
  * (`uploads/...`) are returned untouched so retries stay idempotent.
