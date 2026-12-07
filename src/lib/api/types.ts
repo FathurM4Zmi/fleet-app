@@ -58,6 +58,8 @@ export interface DriverTrip {  id: string;
   plannedDistanceKm: number | null;
   recipientName: string | null;
   recipientRole: string | null;
+  /** Nomor telepon penerima dari delivery task; null bila task belum tertaut. */
+  recipientPhone: string | null;
   instruction: string | null;
   scheduledStart: string;
   scheduledEnd: string;

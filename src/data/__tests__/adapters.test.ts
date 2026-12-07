@@ -78,6 +78,7 @@ const trip = (overrides: Partial<DriverTripWire> = {}): DriverTripWire => ({
   plannedDistanceKm: 120,
   recipientName: 'Pak Hendro',
   recipientRole: 'Koordinator Gudang',
+  recipientPhone: '081298765432',
   instruction: null,
   scheduledStart: '2026-11-18T10:00:00+00:00',
   scheduledEnd: '2026-11-18T18:00:00+00:00',
@@ -121,6 +122,7 @@ describe('toTrip', () => {
         shipper: null,
         recipientName: null,
         recipientRole: null,
+        recipientPhone: null,
       }),
     );
 
@@ -129,6 +131,11 @@ describe('toTrip', () => {
     expect(view.shipper).toBe('—');
     expect(view.recipient.name).toBe('—');
     expect(view.recipient.role).toBe('Penerima');
+    expect(view.recipient.phone).toBeUndefined();
+  });
+
+  it('carries the recipient phone through for the call action', () => {
+    expect(toTrip(trip()).recipient.phone).toBe('081298765432');
   });
 
   it('marks timeline steps done only when the matching timestamp exists', () => {

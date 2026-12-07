@@ -154,6 +154,7 @@ export function toTrip(dto: DriverTripWire): Trip {
       name: dto.recipientName ?? '—',
       role: dto.recipientRole ?? 'Penerima',
       initials: initialsOf(dto.recipientName ?? '—'),
+      phone: dto.recipientPhone ?? undefined,
     },
     instruction: dto.instruction ?? undefined,
     timeline,

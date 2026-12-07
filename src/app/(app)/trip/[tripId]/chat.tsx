@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -61,8 +62,16 @@ export default function TripChatScreen() {
   const messages = [...(query.data ?? []), ...pending];
 
   const call = () => {
-    if (!recipient.phone) return;
-    Linking.openURL(`tel:${recipient.phone.replace(/[^+\d]/g, '')}`);
+    if (!recipient.phone) {
+      Alert.alert(
+        'Nomor belum tersedia',
+        'Dispatcher belum mengisi nomor penerima untuk trip ini.',
+      );
+      return;
+    }
+    void Linking.openURL(`tel:${recipient.phone.replace(/[^+\d]/g, '')}`).catch(() => {
+      Alert.alert('Tidak bisa menelepon', 'Perangkat ini tidak mendukung panggilan telepon.');
+    });
   };
 
   const send = async () => {
