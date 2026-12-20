@@ -48,3 +48,6 @@ yarn-error.*
 .opencode/
 STITCH_API_KEY.md
 .STITCH_API_KEY.md
+
+AGENTS.md
+Gemini_Generated_Image_*.jpg
