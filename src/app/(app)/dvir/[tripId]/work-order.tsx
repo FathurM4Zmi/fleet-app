@@ -36,10 +36,11 @@ export default function DvirWorkOrderScreen() {
   const { tripId, type } = useLocalSearchParams<{ tripId: string; type?: string }>();
   const inspectionType: 'pre' | 'post' = type === 'post' ? 'post' : 'pre';
 
-  const { trip, vehicle, driver } = useTrip(tripId);
-  const { inspection } = useDvirForm(tripId, inspectionType);
+  const { trip, vehicle, driver, preTrip, postTrip } = useTrip(tripId);
+  const { inspection: localInspection } = useDvirForm(tripId, inspectionType);
+  const inspection = localInspection ?? (inspectionType === 'pre' ? preTrip : postTrip);
 
-  if (!trip) {
+  if (!trip || !inspection) {
     return (
       <Screen>
         <ScreenHeader title="Work Order" onBack />
@@ -52,36 +53,24 @@ export default function DvirWorkOrderScreen() {
     );
   }
 
-  const workOrder = trip.code.replace('TRP', 'WO');
-  const submittedAt = inspection?.submittedAt ?? new Date().toISOString();
-  const failures = (inspection?.items ?? []).filter((item) => item.result === 'fail');
+  const reportRef = inspection.id.startsWith('dvir-')
+    ? 'laporan lokal'
+    : inspection.id.slice(0, 8).toUpperCase();
+  const submittedAt = inspection.submittedAt;
+  const failures = inspection.items.filter((item) => item.result === 'fail');
   const photos = failures.filter((item) => item.photoUri);
 
   const timeline: { label: string; sub?: string; time: string; tone: Tone; icon: IconName | null }[] = [
     {
       label: 'DVIR terkirim',
-      sub: `Pengemudi: ${driver?.name ?? 'Pengemudi'}`,
-      time: formatTime(submittedAt),
+      sub: `Pengemudi: ${driver?.name ?? '—'}`,
+      time: submittedAt ? formatTime(submittedAt) : '—',
       tone: 'info',
       icon: 'check',
     },
     {
-      label: 'Work order dibuat otomatis',
-      sub: 'Sistem Logistik FleetOps',
-      time: formatTime(submittedAt),
-      tone: 'warning',
-      icon: 'workOrder',
-    },
-    {
-      label: 'Dispatcher diberi tahu',
-      sub: 'Notifikasi push dikirim',
-      time: formatTime(submittedAt),
-      tone: 'info',
-      icon: 'notifications',
-    },
-    {
-      label: 'Penugasan teknisi',
-      sub: 'Dalam antrean perbaikan',
+      label: 'Menunggu penugasan teknisi',
+      sub: 'Perbaikan dikelola supervisor',
       time: 'Menunggu',
       tone: 'idle',
       icon: null,
@@ -104,14 +93,14 @@ export default function DvirWorkOrderScreen() {
                 <Text variant="labelSm" color="textMuted" style={styles.tracked}>
                   WORK ORDER OTOMATIS
                 </Text>
-                <Text variant="headlineMd">{workOrder}</Text>
+                <Text variant="headlineMd">DVIR {reportRef}</Text>
               </View>
             </View>
             <Badge label="Menunggu Perbaikan" tone="warning" />
           </View>
           <Text variant="caption" color="textSecondary" style={styles.heroNote}>
             Dibuat otomatis dari DVIR {inspectionType === 'pre' ? 'pre-trip' : 'post-trip'} •{' '}
-            {formatDateTime(submittedAt)}
+            {submittedAt ? formatDateTime(submittedAt) : '—'}
           </Text>
         </Card>
 

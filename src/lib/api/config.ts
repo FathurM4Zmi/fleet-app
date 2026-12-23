@@ -56,6 +56,13 @@ export const API_BASE_URL = (configuredUrl || inferBaseUrl()).replace(/\/+$/, ''
 export const API_TIMEOUT_MS = 20_000;
 
 /**
+ * Optional supervisor hotline shown on notification detail. Configure it with
+ * `EXPO_PUBLIC_SUPERVISOR_PHONE` (e.g. `+628123456789`); the call button is
+ * hidden when unset instead of dialling a hardcoded number.
+ */
+export const SUPERVISOR_PHONE = process.env.EXPO_PUBLIC_SUPERVISOR_PHONE?.trim() || null;
+
+/**
  * Photos are a few megabytes each, so an upload gets a much larger budget than
  * a JSON call. Anything shorter fails on a busy mobile network.
  */

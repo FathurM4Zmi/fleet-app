@@ -1,6 +1,6 @@
 # GenZys FleetOps — Driver App
 
-Aplikasi mobile driver GenZys FleetOps. Dibangun dengan **React Native + Expo SDK 57**
+Aplikasi mobile driver GenZys FleetOps. Dibangun dengan **React Native + Expo SDK 58**
 (Expo Router, TypeScript), bukan Flutter. Seluruh layar membaca data dari API backend
 `/api/driver` — tidak ada data fixture di dalam aplikasi.
 
@@ -17,9 +17,7 @@ npx expo lint           # lint
 npm test                # unit tests (Jest + React Native Testing Library)
 ```
 
-Untuk build EAS, `EXPO_PUBLIC_API_URL` **wajib** diisi (mis. lewat environment
-variable di profil EAS). Build produksi akan gagal cepat bila variabel ini kosong
-agar aplikasi tidak diam-diam menembak `localhost`.
+Untuk build EAS, `EXPO_PUBLIC_API_URL` **wajib** diisi di `eas.json` (`build.<profil>.env`) atau EAS Environment Variables. Nilai di repo masih placeholder/LAN — ganti dengan URL API yang bisa dijangkau perangkat sebelum `eas build --profile preview|production`. Build produksi akan gagal cepat bila variabel ini kosong agar aplikasi tidak diam-diam menembak `localhost`. `EXPO_PUBLIC_SUPERVISOR_PHONE` opsional untuk tombol "Hubungi Supervisor".
 
 `EXPO_PUBLIC_API_URL` adalah satu-satunya konfigurasi backend. Bila kosong:
 
@@ -52,6 +50,6 @@ agar aplikasi tidak diam-diam menembak `localhost`.
 
 ## Dokumentasi
 
-- `docs/API-CONTRACT.md` — peta layar → endpoint backend (50 endpoint driver-facing)
+- `docs/API-CONTRACT.md` — peta layar → endpoint backend (65 endpoint driver-facing)
 - `docs/BRD-Mobile.md`, `docs/prd/`, `docs/frd/` — BRD/PRD/FRD mobile
 - `AGENTS.md` — aturan kerja untuk agen/AI

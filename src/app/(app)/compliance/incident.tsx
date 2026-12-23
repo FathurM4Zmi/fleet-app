@@ -6,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import {
   BottomBar,
   Button,
+  HelpButton,
   Screen,
   ScreenBody,
   ScreenHeader,
@@ -143,9 +144,11 @@ export default function IncidentReportScreen() {
         title="Laporkan Insiden"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Bantuan" hitSlop={8}>
-            <Icon name="help" size={22} color={colors.secondary} />
-          </Pressable>
+          <HelpButton
+            label="Bantuan"
+            title="Laporkan Insiden"
+            message="Isi kronologi, lokasi, dan foto bukti sesuai kejadian. Laporan bersifat permanen setelah dikirim."
+          />
         }
       />
 

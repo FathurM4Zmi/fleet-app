@@ -8,7 +8,7 @@ import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
-import { Button, Card, Screen, ScreenBody, ScreenHeader, SegmentedControl, Text } from '@/components/ui';
+import { Button, Card, HelpButton, Screen, ScreenBody, ScreenHeader, SegmentedControl, Text } from '@/components/ui';
 import type { DvirItem, DvirResult } from '@/data/types';
 import { useDvirForm } from '@/hooks/useDvirForm';
 import { useTrip } from '@/hooks/useTrip';
@@ -85,9 +85,12 @@ export function DvirForm({ tripId, type }: DvirFormProps) {
         title={isPre ? 'Inspeksi Kendaraan' : 'Inspeksi Pasca Perjalanan'}
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Bantuan" hitSlop={8}>
-            <Icon name="help" size={22} color={colors.textSecondary} />
-          </Pressable>
+          <HelpButton
+            label="Bantuan"
+            title="Inspeksi Kendaraan"
+            message="Periksa semua item. Item yang gagal wajib disertai foto bukti sebelum laporan dapat dikirim."
+            color={colors.textSecondary}
+          />
         }
       />
 

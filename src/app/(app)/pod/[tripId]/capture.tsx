@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { SignaturePad, type SignaturePadHandle } from '@/components/SignaturePad';
-import { Button, Card, EmptyState, Screen, ScreenHeader, Text } from '@/components/ui';
+import { Button, Card, EmptyState, HelpButton, Screen, ScreenHeader, Text } from '@/components/ui';
 import { usePodForm } from '@/hooks/usePodForm';
 import { useTrip } from '@/hooks/useTrip';
 import { capturePhoto } from '@/lib/photo';
@@ -117,7 +117,7 @@ export default function PodCaptureScreen() {
           <MetaRow
             icon="location"
             label="Lokasi"
-            value={`${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}`}
+            value={geo ? `${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}` : 'Belum tersedia'}
           />
         </Card>
 
@@ -232,14 +232,14 @@ export default function PodCaptureScreen() {
                 placeholderTextColor={colors.textMuted}
                 style={[styles.input, styles.inputPadded, styles.inputCode]}
               />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Pindai barcode"
-                onPress={() => undefined}
+              <HelpButton
+                label="Pindai barcode"
+                icon="barcode"
+                color={colors.primaryContainer}
                 style={styles.inputIcon}
-              >
-                <Icon name="barcode" size={22} color={colors.primaryContainer} />
-              </Pressable>
+                title="Pindai barcode"
+                message="Pemindaian barcode belum tersedia. Isi kode pengiriman secara manual."
+              />
             </View>
           </View>
         </View>

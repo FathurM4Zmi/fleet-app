@@ -17,6 +17,7 @@ import {
 import { toVehicle, toVehicleDetail, toVehicleDocument } from '@/data/adapters';
 import { useVehicle, useVehicleDocuments } from '@/hooks/api/useDriverData';
 import { useRealtime } from '@/hooks/useRealtime';
+import { formatNumber } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 import type { DocumentStatus } from '@/data/types';
 
@@ -74,7 +75,15 @@ export default function VehicleScreen() {
         title="Kendaraan Saya"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Sinkronisasi" hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Sinkronisasi"
+            hitSlop={8}
+            onPress={() => {
+              void vehicleQuery.refetch();
+              void documentsQuery.refetch();
+            }}
+          >
             <Icon name="sync" size={22} color={colors.onSurfaceVariant} />
           </Pressable>
         }
@@ -86,14 +95,14 @@ export default function VehicleScreen() {
           <View style={styles.headerRow}>
             <View style={styles.truckTile}>
               <Icon name="truck" size={44} color={colors.primary} />
-              <View style={styles.truckBadge}>
-                <Text variant="labelSm">CDD</Text>
-              </View>
             </View>
             <View style={styles.flex}>
               <Text variant="headlineSm">{vehicle?.plate ?? '—'}</Text>
               <Text variant="bodyMd" color="onSurfaceVariant" style={styles.model}>
-                {vehicle?.model ?? '—'} 2.5 Ton
+                {vehicle?.model ?? '—'}
+                {detail.capacityKg > 0
+                  ? ` • ${formatNumber(detail.capacityKg / 1000)} Ton`
+                  : ''}
               </Text>
             </View>
           </View>

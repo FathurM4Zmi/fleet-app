@@ -8,6 +8,7 @@ import {
   BottomBar,
   Button,
   Card,
+  HelpButton,
   Screen,
   ScreenBody,
   ScreenHeader,
@@ -128,9 +129,11 @@ export default function DamageReportScreen() {
         title="Laporkan Kerusakan"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Bantuan" hitSlop={8}>
-            <Icon name="help" size={22} color={colors.secondary} />
-          </Pressable>
+          <HelpButton
+            label="Bantuan"
+            title="Laporkan Kerusakan"
+            message="Pilih kategori dan tingkat keparahan, lalu lampirkan foto kerusakan. Laporan akan ditinjau supervisor."
+          />
         }
       />
 

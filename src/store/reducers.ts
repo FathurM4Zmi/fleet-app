@@ -52,14 +52,13 @@ export type AppAction =
       odometerKm: number;
     }
   | { type: 'dvir/submit'; tripId: string; inspectionType: 'pre' | 'post' }
-  | { type: 'pod/save'; pod: Omit<Pod, 'id' | 'capturedAt' | 'syncStatus'> }
-  | { type: 'pod/markSynced'; tripId: string }
+  | { type: 'pod/save'; pod: Omit<Pod, 'id' | 'capturedAt'> }
   | { type: 'notification/markRead'; id: string }
   | { type: 'notification/markAllRead' }
   | { type: 'fuel/save'; log: Omit<FuelLog, 'id' | 'createdAt' | 'syncStatus'> }
   | {
       type: 'odometer/correct';
-      correction: Omit<OdometerCorrection, 'id' | 'submittedAt' | 'status'>;
+      correction: Omit<OdometerCorrection, 'id' | 'submittedAt' | 'status'> & { queued?: boolean };
     }
   | { type: 'damage/report'; report: Omit<DamageReport, 'id' | 'submittedAt'> }
   | { type: 'incident/report'; report: Omit<IncidentReport, 'id' | 'submittedAt'> };
@@ -222,18 +221,11 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             ...action.pod,
             id: createId('pod'),
             capturedAt: nowIso(),
-            // The app runs online-only, so every POD reaches the server on save.
-            syncStatus: 'synced',
+            // Online saves reach the server immediately; offline saves stay
+            // `pending` until the outbox replays them.
+            syncStatus: action.pod.syncStatus,
           },
         ],
-      };
-
-    case 'pod/markSynced':
-      return {
-        ...state,
-        pods: state.pods.map((pod) =>
-          pod.tripId === action.tripId ? { ...pod, syncStatus: 'synced' } : pod,
-        ),
       };
 
     case 'notification/markRead':

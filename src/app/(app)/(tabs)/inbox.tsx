@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
-import { EmptyState, Screen, Text } from '@/components/ui';
+import { EmptyState, HelpButton, Screen, Text } from '@/components/ui';
 import { TripCard } from '@/components/TripCard';
 import type { Trip } from '@/data/types';
 import { useTasks } from '@/hooks/api/useDriverData';
@@ -72,7 +72,7 @@ export default function InboxScreen() {
       // FRD-MOB-INBOX-02 — konfirmasi bahwa tugas sudah masuk daftar aktif.
       notify('Tugas diterima.');
     } catch (error) {
-      Alert.alert(
+      notify(
         'Gagal menerima tugas',
         error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.',
       );
@@ -121,7 +121,7 @@ export default function InboxScreen() {
           <View>
             <Text variant="headlineLg">Inbox</Text>
             <Text variant="labelMd" color="secondary" style={styles.subtitle}>
-              {counts.all} trip bulan ini
+              {counts.all} trip
             </Text>
           </View>
           <View style={styles.appBarActions}>
@@ -133,13 +133,15 @@ export default function InboxScreen() {
             >
               <Icon name="sync" size={24} color={colors.ink} />
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Filter penugasan"
+            <HelpButton
+              label="Filter penugasan"
+              icon="sliders"
+              size={24}
+              color={colors.ink}
               style={styles.iconButton}
-            >
-              <Icon name="sliders" size={24} color={colors.ink} />
-            </Pressable>
+              title="Filter penugasan"
+              message="Gunakan chip filter di bawah untuk menyaring daftar tugas."
+            />
           </View>
         </View>
       </View>

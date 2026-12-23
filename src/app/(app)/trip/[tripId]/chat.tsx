@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -21,6 +20,7 @@ import { useTrip } from '@/hooks/useTrip';
 import { tripApi } from '@/lib/api/endpoints';
 import type { TripMessageWire } from '@/lib/api/types';
 import { formatTime } from '@/lib/format';
+import { notify } from '@/lib/notify';
 import { colors, radius, spacing } from '@/theme';
 
 /**
@@ -63,14 +63,14 @@ export default function TripChatScreen() {
 
   const call = () => {
     if (!recipient.phone) {
-      Alert.alert(
+      notify(
         'Nomor belum tersedia',
         'Dispatcher belum mengisi nomor penerima untuk trip ini.',
       );
       return;
     }
     void Linking.openURL(`tel:${recipient.phone.replace(/[^+\d]/g, '')}`).catch(() => {
-      Alert.alert('Tidak bisa menelepon', 'Perangkat ini tidak mendukung panggilan telepon.');
+      notify('Tidak bisa menelepon', 'Perangkat ini tidak mendukung panggilan telepon.');
     });
   };
 

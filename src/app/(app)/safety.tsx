@@ -4,10 +4,10 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
-import { BottomBar, Button, Card, EmptyState, Screen, ScreenBody, Text } from '@/components/ui';
+import { BottomBar, Button, Card, EmptyState, HelpButton, Screen, ScreenBody, Text } from '@/components/ui';
 import { SAFETY_FILTERS } from '@/data/constants';
-import { toSafetyEvent } from '@/data/adapters';
-import { useSafetyEvents } from '@/hooks/api/useDriverData';
+import { toDna, toSafetyEvent } from '@/data/adapters';
+import { useDna, useSafetyEvents } from '@/hooks/api/useDriverData';
 import { colors, radius, shadows, spacing } from '@/theme';
 import type { SafetyEvent } from '@/data/types';
 
@@ -27,20 +27,23 @@ export default function SafetyScreen() {
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState('all');
   const query = useSafetyEvents(30, 100);
+  const dnaQuery = useDna();
   const safetyEvents = (query.data ?? []).map(toSafetyEvent);
+  const dna = dnaQuery.data ? toDna(dnaQuery.data) : undefined;
+  const safetyComponent = dna?.components.find((component) => component.key === 'safety');
 
-  const penalty = safetyEvents.reduce((total, event) => {
-    if (event.severity === 'critical') return total + 10;
-    if (event.severity === 'warning') return total + 4;
-    return total + 1;
-  }, 0);
   const safetyScore = {
-    value: Math.max(0, 100 - penalty),
-    delta: safetyEvents.length === 0 ? 'Tidak ada pelanggaran' : `${safetyEvents.length} peristiwa`,
-    note:
-      safetyEvents.length === 0
-        ? 'Tidak ada peristiwa safety dalam 30 hari terakhir.'
-        : `Skor dihitung dari ${safetyEvents.length} peristiwa safety 30 hari terakhir.`,
+    value: safetyComponent ? Math.round(safetyComponent.score) : null,
+    delta: safetyComponent
+      ? safetyComponent.band
+      : safetyEvents.length === 0
+        ? 'Tidak ada pelanggaran'
+        : `${safetyEvents.length} peristiwa`,
+    note: safetyComponent
+      ? 'Skor dihitung server dari komponen safety pada DNA driver.'
+      : dna
+        ? 'Komponen safety belum tersedia pada DNA driver.'
+        : 'Memuat skor safety dari DNA driver…',
   };
 
   const visible = useMemo(
@@ -62,9 +65,12 @@ export default function SafetyScreen() {
             <Icon name="back" size={24} color={colors.onSurface} />
           </Pressable>
           <View style={styles.headerRight}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Informasi" hitSlop={8}>
-              <Icon name="info" size={22} color={colors.secondary} />
-            </Pressable>
+            <HelpButton
+              label="Informasi"
+              icon="info"
+              title="Peristiwa Safety"
+              message="Skor safety berasal dari komponen safety pada DNA driver di server. Daftar peristiwa di bawah berasal dari telematika kendaraan."
+            />
           </View>
         </View>
         <View style={styles.titleBlock}>
@@ -124,13 +130,17 @@ export default function SafetyScreen() {
             </View>
           </View>
           <View style={styles.scoreValue}>
-            <Text variant="displayLg">{safetyScore.value}</Text>
+            <Text variant="displayLg">
+              {safetyScore.value == null ? '—' : safetyScore.value}
+            </Text>
             <Text variant="headlineSm" color="textSecondary">
               / 100
             </Text>
           </View>
           <View style={styles.track}>
-            <View style={[styles.trackFill, { width: `${safetyScore.value}%` }]} />
+            <View
+              style={[styles.trackFill, { width: `${safetyScore.value ?? 0}%` }]}
+            />
           </View>
           <Text variant="bodyMd" color="textSecondary" style={styles.scoreNote}>
             {safetyScore.note}

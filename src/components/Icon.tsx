@@ -76,16 +76,9 @@ export const icons = {
   assignment: { ios: 'doc.plaintext', android: 'assignment', web: 'assignment' },
   document: { ios: 'doc.text', android: 'description', web: 'description' },
   camera: { ios: 'camera', android: 'photo_camera', web: 'photo_camera' },
-  signature: { ios: 'signature', android: 'draw', web: 'draw' },
   edit: { ios: 'square.and.pencil', android: 'edit', web: 'edit' },
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
-  filter: {
-    ios: 'line.3.horizontal.decrease',
-    android: 'filter_list',
-    web: 'filter_list',
-  },
   sync: { ios: 'arrow.clockwise', android: 'sync', web: 'sync' },
-  online: { ios: 'wifi', android: 'wifi', web: 'wifi' },
   trendingUp: { ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' },
   trendingDown: { ios: 'chart.line.downtrend.xyaxis', android: 'trending_down', web: 'trending_down' },
   cloudDone: { ios: 'checkmark.icloud', android: 'cloud_done', web: 'cloud_done' },
@@ -93,7 +86,6 @@ export const icons = {
   history: { ios: 'clock', android: 'history', web: 'history' },
   receipt: { ios: 'doc.plaintext', android: 'receipt_long', web: 'receipt_long' },
   // Auth extras
-  key: { ios: 'key', android: 'key', web: 'key' },
   chat: { ios: 'message', android: 'chat', web: 'chat' },
   dialpad: { ios: 'circle.grid.3x3', android: 'dialpad', web: 'dialpad' },
   messageUnread: {
@@ -106,28 +98,16 @@ export const icons = {
   support: { ios: 'person.wave.2', android: 'support_agent', web: 'support_agent' },
   idCard: { ios: 'person.text.rectangle', android: 'badge', web: 'badge' },
   phone: { ios: 'phone.fill', android: 'call', web: 'call' },
-  emergency: { ios: 'staroflife.fill', android: 'emergency', web: 'emergency' },
   contactCard: { ios: 'person.crop.rectangle', android: 'contact_page', web: 'contact_page' },
   timeline: {
     ios: 'point.topleft.down.to.point.bottomright.curvepath',
     android: 'timeline',
     web: 'timeline',
   },
-  wifi: { ios: 'wifi', android: 'wifi', web: 'wifi' },
-  hourglass: { ios: 'hourglass', android: 'hourglass_empty', web: 'hourglass_empty' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
-  settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   image: { ios: 'photo', android: 'image', web: 'image' },
-  bookmark: { ios: 'bookmark', android: 'bookmark', web: 'bookmark' },
-  flag: { ios: 'flag', android: 'flag', web: 'flag' },
 
   // Profile hub destinations
-  analytics: {
-    ios: 'chart.line.uptrend.xyaxis',
-    android: 'analytics',
-    web: 'analytics',
-  },
-  wallet: { ios: 'wallet.pass', android: 'account_balance_wallet', web: 'account_balance_wallet' },
   payments: { ios: 'dollarsign.circle', android: 'payments', web: 'payments' },
   health: { ios: 'heart.text.square', android: 'monitor_heart', web: 'monitor_heart' },
   award: { ios: 'medal.fill', android: 'workspace_premium', web: 'workspace_premium' },
@@ -145,20 +125,15 @@ export const icons = {
   note: { ios: 'note.text', android: 'edit_note', web: 'edit_note' },
   chatBubble: { ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' },
   upload: { ios: 'icloud.and.arrow.up', android: 'cloud_upload', web: 'cloud_upload' },
-  taskDone: { ios: 'checklist', android: 'task_alt', web: 'task_alt' },
-  play: { ios: 'play.circle', android: 'play_circle', web: 'play_circle' },
   send: { ios: 'paperplane.fill', android: 'send', web: 'send' },
   arrowUp: { ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' },
   save: { ios: 'square.and.arrow.down', android: 'save', web: 'save' },
   workOrder: { ios: 'wrench.and.screwdriver.fill', android: 'build', web: 'build' },
 
   // Batch 3 — fuel, telemetry, assets, safety
-  temperature: { ios: 'thermometer.medium', android: 'device_thermostat', web: 'device_thermostat' },
-  humidity: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' },
   tire: { ios: 'circle.dotted', android: 'tire_repair', web: 'tire_repair' },
   repeat: { ios: 'arrow.2.squarepath', android: 'event_repeat', web: 'event_repeat' },
   navigation: { ios: 'location.north.fill', android: 'navigation', web: 'navigation' },
-  nearMe: { ios: 'location.circle', android: 'near_me', web: 'near_me' },
   timer: { ios: 'timer', android: 'timer', web: 'timer' },
   power: { ios: 'power', android: 'power_settings_new', web: 'power_settings_new' },
   sensors: { ios: 'sensor.tag.radiowaves.forward', android: 'sensors', web: 'sensors' },
@@ -168,8 +143,6 @@ export const icons = {
   bolt: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' },
   speed: { ios: 'gauge.with.dots.needle.67percent', android: 'speed', web: 'speed' },
   delete: { ios: 'trash', android: 'delete', web: 'delete' },
-  expandLess: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' },
-  road: { ios: 'road.lanes', android: 'add_road', web: 'add_road' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IconName = keyof typeof icons;

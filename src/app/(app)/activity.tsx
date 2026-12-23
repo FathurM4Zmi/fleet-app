@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { Card, Screen, ScreenBody, ScreenHeader, SegmentedControl, Text } from '@/components/ui';
+import { Card, HelpButton, Screen, ScreenBody, ScreenHeader, SegmentedControl, Text } from '@/components/ui';
 import { ACTIVITY_FILTERS } from '@/data/constants';
 import { toActivity } from '@/data/adapters';
 import type { ActivityCategory, ActivityEntry, ActivityTone } from '@/data/types';
@@ -84,9 +84,13 @@ export default function ActivityScreen() {
         subtitle="Jejak aksi Anda"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Filter aktivitas" hitSlop={8}>
-            <Icon name="sliders" size={22} color={colors.onSurfaceVariant} />
-          </Pressable>
+          <HelpButton
+            label="Filter aktivitas"
+            icon="sliders"
+            color={colors.onSurfaceVariant}
+            title="Filter aktivitas"
+            message="Gunakan chip kategori dan rentang waktu di bawah untuk menyaring aktivitas."
+          />
         }
       />
 

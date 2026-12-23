@@ -20,16 +20,22 @@ import {
 import { toOdometerCorrection } from '@/data/adapters';
 import { useOdometerCorrections } from '@/hooks/api/useDriverData';
 import { mediaUrl } from '@/lib/api/config';
-import { formatDateTime, formatKm } from '@/lib/format';
+import { formatDateTime, formatKm, formatTime } from '@/lib/format';
+import { useAppStore } from '@/store/app';
 import { colors, radius, spacing } from '@/theme';
 
 export default function OdometerSubmittedScreen() {
   const query = useOdometerCorrections();
+  const { state } = useAppStore();
 
-  const correction = useMemo(() => {
+  const serverCorrection = useMemo(() => {
     const list = (query.data ?? []).map(toOdometerCorrection);
     return list.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0];
   }, [query.data]);
+
+  // The confirmation screen is opened right after submitting; when the request
+  // was queued offline the server list is empty, so fall back to the local copy.
+  const correction = serverCorrection ?? state.odometerCorrections[state.odometerCorrections.length - 1];
 
   if (!correction) {
     return (
@@ -44,7 +50,17 @@ export default function OdometerSubmittedScreen() {
     );
   }
 
-  const code = `KOR-2026-${String(correction.id.replace(/\D/g, '').slice(-4) || '0137').padStart(4, '0')}`;
+  const queued = Boolean(correction.queued) && !serverCorrection;
+  const code = correction.id.toUpperCase();
+  const submittedTime = formatTime(correction.submittedAt);
+  const statusLabel =
+    correction.status === 'approved'
+      ? 'Disetujui'
+      : correction.status === 'rejected'
+        ? 'Ditolak'
+        : queued
+          ? 'Menunggu Sinkronisasi'
+          : 'Menunggu Tinjauan';
 
   return (
     <Screen>
@@ -72,9 +88,13 @@ export default function OdometerSubmittedScreen() {
               <Icon name="check" size={28} color={colors.onPrimary} />
             </View>
           </View>
-          <Text variant="headlineMd">Koreksi berhasil diajukan</Text>
+          <Text variant="headlineMd">
+            {queued ? 'Koreksi menunggu koneksi' : 'Koreksi berhasil diajukan'}
+          </Text>
           <Text variant="caption" color="onSurfaceVariant" style={styles.heroNote}>
-            Permintaan Anda sedang ditinjau supervisor.
+            {queued
+              ? 'Pengajuan tersimpan di perangkat dan akan dikirim otomatis saat online.'
+              : 'Permintaan Anda sedang ditinjau supervisor.'}
           </Text>
         </View>
 
@@ -103,8 +123,8 @@ export default function OdometerSubmittedScreen() {
             </Text>
             <View style={styles.statusBadge}>
               <View style={styles.statusDot} />
-              <Text variant="labelMd" color={colors.warning}>
-                Menunggu Tinjauan
+              <Text variant="labelMd" color={queued ? colors.warning : colors.warning}>
+                {statusLabel}
               </Text>
             </View>
           </View>
@@ -185,8 +205,12 @@ export default function OdometerSubmittedScreen() {
           </Text>
           <View style={styles.timeline}>
             <View style={styles.timelineRail} />
-            <TimelineStep title="Pengajuan dibuat" note="Data koreksi tercatat di sistem" time="15:04" done />
-            <TimelineStep title="Terkirim ke supervisor" note="Notifikasi push dispatch terkirim" time="15:05" done />
+            <TimelineStep title="Pengajuan dibuat" note="Data koreksi tercatat di perangkat" time={submittedTime} done />
+            {queued ? (
+              <TimelineStep title="Menunggu koneksi" note="Akan dikirim otomatis saat online" time="Antre" />
+            ) : (
+              <TimelineStep title="Terkirim ke supervisor" note="Menunggu tinjauan supervisor" time={submittedTime} done />
+            )}
             <TimelineStep title="Supervisor meninjau" note="Verifikasi fisik & log telematika" time="Menunggu" />
           </View>
         </Card>

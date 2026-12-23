@@ -15,9 +15,6 @@ import { isPodComplete } from '@/lib/validation';
 import { useApiQuery } from '@/hooks/api/useApiQuery';
 import { useAppStore } from '@/store/app';
 
-/** Fallback when location permission is denied — still records a POD, flagged as approximate. */
-const FALLBACK_GEO = { lat: -6.2975, lng: 107.1493 };
-
 export function usePodForm(tripId: string | undefined) {
   const { state, dispatch } = useAppStore();
   const taskQuery = useApiQuery(
@@ -41,7 +38,12 @@ export function usePodForm(tripId: string | undefined) {
         throw new Error('Task pengiriman untuk trip ini belum tersedia.');
       }
 
-      const geo = (await currentPosition()) ?? FALLBACK_GEO;
+      const geo = await currentPosition();
+      if (!geo) {
+        throw new Error(
+          'Izin lokasi diperlukan untuk mencatat titik POD. Aktifkan izin lokasi lalu coba lagi.',
+        );
+      }
       const capturedAt = new Date().toISOString();
 
       // Keep local URIs in the payload until the upload succeeds so an offline
@@ -62,6 +64,7 @@ export function usePodForm(tripId: string | undefined) {
           ? { path: `/api/driver/tasks/${task.id}/start`, method: 'POST' as const, body: null }
           : undefined;
 
+      let queued = false;
       try {
         if (payload.photoPath && isLocalUri(payload.photoPath)) {
           payload.photoPath = await uploadImage(payload.photoPath, 'pod');
@@ -82,6 +85,7 @@ export function usePodForm(tripId: string | undefined) {
             body: payload,
             prelude,
           });
+          queued = true;
         } else {
           throw error;
         }
@@ -96,6 +100,7 @@ export function usePodForm(tripId: string | undefined) {
           recipientName: draft.recipientName,
           scannedCode: draft.scannedCode,
           geo,
+          syncStatus: queued ? 'pending' : 'synced',
         },
       });
     },
@@ -106,16 +111,13 @@ export function usePodForm(tripId: string | undefined) {
     () => ({
       pod,
       task,
-      geo: pod?.geo ?? FALLBACK_GEO,
+      geo: pod?.geo,
       /** A photo or a signature is required before the POD can be saved. */
       canSubmit: Boolean(task) && (pod ? isPodComplete(pod) && pod.recipientName.trim().length > 0 : true),
       save,
-      markSynced: () => {
-        if (tripId) dispatch({ type: 'pod/markSynced', tripId });
-      },
       loading: taskQuery.loading,
       error: taskQuery.error,
     }),
-    [pod, task, save, tripId, dispatch, taskQuery.loading, taskQuery.error],
+    [pod, task, save, taskQuery.loading, taskQuery.error],
   );
 }

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Button, Card, PinInput, Screen, ScreenBody, Text, TextField } from '@/components/ui';
+import { Button, Card, HelpButton, PinInput, Screen, ScreenBody, Text, TextField } from '@/components/ui';
 import { ApiError } from '@/lib/api/client';
 import { API_BASE_URL } from '@/lib/api/config';
 import { useAuth } from '@/store/auth';
@@ -156,13 +156,13 @@ export default function LoginScreen() {
           </View>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Bantuan"
+        <HelpButton
+          label="Bantuan"
+          title="Bantuan login"
+          message="Gunakan nomor HP yang terdaftar dan PIN 6 digit dari supervisor. Bila lupa PIN, hubungi supervisor untuk reset."
+          color={colors.textSecondary}
           style={styles.iconButton}
-        >
-          <Icon name="help" size={22} color={colors.textSecondary} />
-        </Pressable>
+        />
       </View>
 
       <ScreenBody bottomPadding={spacing.md}>

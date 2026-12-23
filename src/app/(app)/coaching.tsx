@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { Card, EmptyState, Screen, ScreenBody, ScreenHeader, Text, TrendChart } from '@/components/ui';
+import { Card, EmptyState, HelpButton, Screen, ScreenBody, ScreenHeader, Text, TrendChart } from '@/components/ui';
 import { toCoaching, toComplianceDocuments } from '@/data/adapters';
 import { useCoaching, useDocuments, useDna } from '@/hooks/api/useDriverData';
 import type { CoachingMilestoneState, DocumentStatus } from '@/data/types';
@@ -80,9 +80,12 @@ export default function CoachingScreen() {
         title="Coaching Saya"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Bantuan atau info" hitSlop={8}>
-            <Icon name="info" size={22} color={colors.secondary} />
-          </Pressable>
+          <HelpButton
+            label="Bantuan atau info"
+            icon="info"
+            title="Coaching"
+            message="Halaman ini menampilkan rencana coaching dan sesi dari supervisor. Progres diperbarui saat Anda menyelesaikan sesi."
+          />
         }
       />
 

@@ -3,7 +3,7 @@
  */
 
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import {
@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   EmptyState,
+  HelpButton,
   Screen,
   ScreenHeader,
   Text,
@@ -18,6 +19,7 @@ import {
 import type { TripStatus } from '@/data/types';
 import { useTrip } from '@/hooks/useTrip';
 import { formatDayDate, formatKg, formatKm, formatTime } from '@/lib/format';
+import { notify } from '@/lib/notify';
 import { colors, radius, spacing } from '@/theme';
 
 const HERO_STATUS: Record<TripStatus, string> = {
@@ -56,9 +58,14 @@ export default function TripDetailScreen() {
         title="Detail Trip"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Menu opsi" hitSlop={8}>
-            <Icon name="more" size={24} color={colors.ink} />
-          </Pressable>
+          <HelpButton
+            label="Menu opsi"
+            icon="more"
+            size={24}
+            color={colors.ink}
+            title="Opsi trip"
+            message="Aksi yang tersedia untuk trip ini tampil di bagian bawah halaman."
+          />
         }
       />
 
@@ -230,7 +237,7 @@ export default function TripDetailScreen() {
                   try {
                     await setStatus('accepted');
                   } catch (error) {
-                    Alert.alert(
+                    notify(
                       'Gagal menerima tugas',
                       error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.',
                     );

@@ -3,7 +3,6 @@ tags:
   - PRD
   - Mobile
   - Driver
-  - Flutter
 category: Mobile
 related:
   - [[BRD-Mobile]]
@@ -14,7 +13,7 @@ related:
 # PRD Mobile — GenZys FleetOps Driver App (Induk)
 
 **[PRD-MOB]** - Mobile Driver App
-**MODUL**: Mobile Driver App (`fleet-app`, Flutter) — agregasi layar driver-facing dari seluruh modul M01–M22
+**MODUL**: Mobile Driver App (`fleet-app`, React Native + Expo) — agregasi layar driver-facing dari seluruh modul M01–M22
 **PERSONA**: R6 Driver
 **PLATFORM**: Mobile (Android prioritas, iOS target berikutnya)
 **PRIORITAS**: Phase 1-2 (seiring Wave operasi)
@@ -75,7 +74,7 @@ MBR-029 (push realtime), MBR-030 (push + deep-link).
 
 ## Integrasi Backend
 - REST API BE (26 controller sudah ada) untuk CRUD & submit.
-- SignalR (`@microsoft/signalr` / padanan Flutter `signalr_net`) untuk push real-time: tugas baru, alert, status.
+- SignalR (`@microsoft/signalr`) untuk push real-time: tugas baru, alert, status.
 - Ownership: driver hanya melihat data miliknya (site + user scope, FRD-M01-06).
 
 ## Model Akun & Provisioning (B2B)

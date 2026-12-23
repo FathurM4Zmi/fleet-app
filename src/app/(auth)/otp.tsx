@@ -8,10 +8,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
-import { Button, PinInput, Screen, ScreenBody, Text } from '@/components/ui';
+import { Button, HelpButton, PinInput, Screen, ScreenBody, Text } from '@/components/ui';
 import { ApiError } from '@/lib/api/client';
 import { authApi } from '@/lib/api/endpoints';
 import { formatCountdown } from '@/lib/format';
+import { notify } from '@/lib/notify';
 import { useAuth } from '@/store/auth';
 import { colors, radius, spacing } from '@/theme';
 
@@ -100,9 +101,14 @@ export default function OtpScreen() {
 
         <Text variant="titleMd">Verifikasi OTP</Text>
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Bantuan login" hitSlop={8} style={styles.headerButton}>
-          <Icon name="help" size={20} color={colors.secondary} />
-        </Pressable>
+        <HelpButton
+          label="Bantuan login"
+          icon="help"
+          size={20}
+          style={styles.headerButton}
+          title="Bantuan OTP"
+          message="Masukkan 6 digit kode OTP yang dikirim ke nomor terdaftar. Bila kode tidak masuk, minta kode baru atau hubungi supervisor."
+        />
       </View>
 
       <ScreenBody bottomPadding={spacing.md} style={styles.body}>
@@ -120,12 +126,12 @@ export default function OtpScreen() {
             Kami kirimkan 6 digit kode ke akun{' '}
             <Text variant="bodyBold">{identifier || 'terdaftar'}</Text>
           </Text>
-          <Pressable style={styles.waChip} accessibilityRole="button">
+          <View style={styles.waChip}>
             <Icon name="chat" size={16} color={colors.primaryContainer} />
             <Text variant="labelSm" color="primaryContainer">
-              Kirim via WhatsApp?
+              Kode dikirim ke nomor terdaftar
             </Text>
-          </Pressable>
+          </View>
         </View>
 
         <View style={styles.inputWrap}>
@@ -231,7 +237,16 @@ export default function OtpScreen() {
           disabled={!canSubmit}
           onPress={() => handleVerify()}
         />
-        <Pressable accessibilityRole="button" style={styles.supportLink}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.supportLink}
+          onPress={() =>
+            notify(
+              'Butuh bantuan login?',
+              'Hubungi supervisor atau dispatcher untuk bantuan reset PIN atau kode OTP.',
+            )
+          }
+        >
           <Icon name="support" size={14} color={colors.textSecondary} />
           <Text variant="caption" color="textSecondary">
             Butuh bantuan login? <Text variant="labelMd" color="primaryContainer">Hubungi Dispatcher</Text>

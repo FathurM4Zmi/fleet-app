@@ -211,9 +211,3 @@ export async function flushOutbox(): Promise<number> {
   }
   return items.length;
 }
-
-export async function clearOutbox() {
-  items = [];
-  await persist();
-  emit();
-}

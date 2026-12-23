@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  HelpButton,
   Screen,
   ScreenBody,
   ScreenHeader,
@@ -106,9 +107,13 @@ export default function SettlementScreen() {
         subtitle={settlementSummary.period}
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Kalender" hitSlop={8}>
-            <Icon name="calendar" size={24} color={colors.secondary} />
-          </Pressable>
+          <HelpButton
+            label="Kalender"
+            icon="calendar"
+            size={24}
+            title="Periode settlement"
+            message="Pilih periode sebelumnya pada daftar di bawah untuk melihat slip settlement."
+          />
         }
       />
 
@@ -243,9 +248,8 @@ export default function SettlementScreen() {
 
           {settlementHistory.map((period, index) => (
             <View key={period.key}>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.historyRow, pressed && styles.pressed]}
+              <View
+                style={styles.historyRow}
               >
                 <View style={styles.historyBody}>
                   <Text variant="bodyMd">{period.label}</Text>
@@ -260,7 +264,7 @@ export default function SettlementScreen() {
                   </View>
                   <Icon name="forward" size={20} color={colors.secondary} />
                 </View>
-              </Pressable>
+              </View>
 
               {index < settlementHistory.length - 1 ? <View style={styles.rowDivider} /> : null}
             </View>

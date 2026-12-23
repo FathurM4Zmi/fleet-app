@@ -145,7 +145,6 @@ export function useTrip(tripId: string | undefined) {
     vehicle,
     preTrip,
     postTrip,
-    pod: undefined,
     driver: meQuery.data,
     loading: tripQuery.loading,
     error: tripQuery.error,

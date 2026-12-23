@@ -3,7 +3,6 @@
  */
 
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,13 +27,8 @@ const PHOTO_LABELS = ['Kargo', 'Manifest', 'Segel', 'Kondisi', 'Lainnya'];
 export default function PodSuccessScreen() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const { trip } = useTrip(tripId);
-  const { pod, markSynced } = usePodForm(tripId);
+  const { pod } = usePodForm(tripId);
   const insets = useSafeAreaInsets();
-
-  // The design shows a synced state; simulate the upload completing on mount.
-  useEffect(() => {
-    if (pod && pod.syncStatus !== 'synced') markSynced();
-  }, [pod, markSynced]);
 
   const goHome = () => {
     if (router.canDismiss()) router.dismissAll();
@@ -56,6 +50,8 @@ export default function PodSuccessScreen() {
 
   const podNo = trip.code.replace('TRP', 'POD');
   const time = `${formatDateTime(pod.capturedAt)} WIB`;
+  const synced = pod.syncStatus === 'synced';
+  const hasGeo = pod.geo.lat !== 0 || pod.geo.lng !== 0;
 
   return (
     <Screen>
@@ -81,12 +77,14 @@ export default function PodSuccessScreen() {
             </View>
           </View>
           <Text variant="headlineMd" align="center">
-            Bukti pengiriman tersimpan.
+            {synced ? 'Bukti pengiriman tersimpan.' : 'Bukti tersimpan di perangkat.'}
           </Text>
           <View style={styles.lockLine}>
-            <Icon name="lock" size={14} color={colors.textSecondary} />
+            <Icon name={synced ? 'lock' : 'sync'} size={14} color={colors.textSecondary} />
             <Text variant="labelMd" color="textSecondary">
-              {podNo} • Terkunci dan tidak dapat diubah
+              {synced
+                ? `${podNo} • Terkunci dan tidak dapat diubah`
+                : `${podNo} • Menunggu koneksi untuk dikirim ke server`}
             </Text>
           </View>
         </View>
@@ -98,9 +96,13 @@ export default function PodSuccessScreen() {
               FOTO DOKUMENTASI ({pod.photoUris.length})
             </Text>
             <View style={styles.verifiedRow}>
-              <Icon name="verified" size={14} color={colors.primaryContainer} />
+              <Icon
+                name={synced ? 'verified' : 'sync'}
+                size={14}
+                color={colors.primaryContainer}
+              />
               <Text variant="labelMd" color="primaryContainer">
-                Terverifikasi
+                {synced ? 'Terverifikasi' : 'Menunggu Sinkron'}
               </Text>
             </View>
           </View>
@@ -134,14 +136,24 @@ export default function PodSuccessScreen() {
           <SummaryRow label="Waktu" value={time} divider />
           <SummaryRow
             label="Lokasi"
-            value={`${pod.geo.lat.toFixed(4)}, ${pod.geo.lng.toFixed(4)}`}
+            value={hasGeo ? `${pod.geo.lat.toFixed(4)}, ${pod.geo.lng.toFixed(4)}` : 'Tidak tersedia'}
             sub={`(${trip.destination})`}
             divider
           />
           <SummaryRow
             label="Foto & Dokumen"
-            value={`${pod.photoUris.length} berkas terunggah`}
-            trailing={<Icon name="success" size={16} color={colors.success} />}
+            value={
+              synced
+                ? `${pod.photoUris.length} berkas terunggah`
+                : `${pod.photoUris.length} berkas siap dikirim`
+            }
+            trailing={
+              <Icon
+                name={synced ? 'success' : 'sync'}
+                size={16}
+                color={synced ? colors.success : colors.warning}
+              />
+            }
           />
         </Card>
 
@@ -156,11 +168,15 @@ export default function PodSuccessScreen() {
           <View style={styles.timeline}>
             <View style={styles.timelineRail} />
             {(
-              [
-                { label: 'POD tercatat', sub: 'Data bukti pengiriman disimpan aman', time, tone: 'success' as Tone, icon: 'check' as IconName },
-                { label: 'Notifikasi pelanggan dikirim', sub: 'Email & WhatsApp konfirmasi terkirim', time, tone: 'info' as Tone, icon: 'send' as IconName },
-                { label: 'Tagihan dibuat', sub: 'Menunggu validasi dispatcher', time: 'Menunggu', tone: 'idle' as Tone, icon: null },
-              ]
+              synced
+                ? [
+                    { label: 'POD tercatat', sub: 'Data bukti pengiriman disimpan aman', time, tone: 'success' as Tone, icon: 'check' as IconName },
+                    { label: 'Terkirim ke server', sub: 'Bukti pengiriman diterima FleetOps', time, tone: 'info' as Tone, icon: 'cloudDone' as IconName },
+                  ]
+                : [
+                    { label: 'POD tercatat', sub: 'Data bukti disimpan di perangkat', time, tone: 'success' as Tone, icon: 'check' as IconName },
+                    { label: 'Menunggu koneksi', sub: 'Akan dikirim otomatis saat perangkat online', time: 'Antre', tone: 'idle' as Tone, icon: null },
+                  ]
             ).map((event) => (
               <View key={event.label} style={styles.timelineRow}>
                 <View style={[styles.timelineDot, { backgroundColor: TONE_COLOR[event.tone].bg }]}>

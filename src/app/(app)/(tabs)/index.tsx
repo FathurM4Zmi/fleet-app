@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -128,7 +128,7 @@ export default function HomeScreen() {
       await accept(tripId);
       notify('Tugas diterima.');
     } catch (error) {
-      Alert.alert(
+      notify(
         'Gagal menerima tugas',
         error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.',
       );

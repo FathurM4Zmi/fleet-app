@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import {
@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  HelpButton,
   ProgressRing,
   Screen,
   ScreenBody,
@@ -66,9 +67,12 @@ export default function DnaScreen() {
         title="DNA Saya"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Bantuan dan info" hitSlop={8}>
-            <Icon name="info" size={22} color={colors.secondary} />
-          </Pressable>
+          <HelpButton
+            label="Bantuan dan info"
+            icon="info"
+            title="DNA Saya"
+            message="Skor DNA menggabungkan ketepatan waktu, perilaku safety, inspeksi, dan kepatuhan. Skor dihitung ulang oleh server."
+          />
         }
       />
 

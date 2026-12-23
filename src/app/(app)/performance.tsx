@@ -10,6 +10,7 @@ import { Icon } from '@/components/Icon';
 import {
   Card,
   EmptyState,
+  HelpButton,
   Screen,
   ScreenBody,
   ScreenHeader,
@@ -80,9 +81,14 @@ export default function PerformanceScreen() {
         title="Kinerja Saya"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Pilih periode kalender" hitSlop={8}>
-            <Icon name="calendar" size={24} color={colors.primaryContainer} />
-          </Pressable>
+          <HelpButton
+            label="Pilih periode kalender"
+            icon="calendar"
+            size={24}
+            color={colors.primaryContainer}
+            title="Periode kinerja"
+            message="Pilih periode Minggu atau Bulan melalui tombol periode di bawah."
+          />
         }
       />
 

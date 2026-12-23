@@ -40,7 +40,5 @@ export function useNotifications() {
     refetch,
     markRead,
     markAllRead,
-    /** Extra context is not exposed by the API yet; the screen falls back to the body. */
-    detailFor: (_id: string) => undefined,
   };
 }

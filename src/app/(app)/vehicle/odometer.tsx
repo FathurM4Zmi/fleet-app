@@ -26,12 +26,14 @@ import { formatDateTime, formatKm } from '@/lib/format';
 import { enqueue } from '@/lib/offline/queue';
 import { capturePhoto } from '@/lib/photo';
 import { uploadImage } from '@/lib/upload';
+import { useAppStore } from '@/store/app';
 import { colors, radius, shadows, spacing, typography } from '@/theme';
 
 const MAX_REASON = 200;
 
 export default function OdometerCorrectionScreen() {
   const insets = useSafeAreaInsets();
+  const { dispatch } = useAppStore();
   const vehicleQuery = useVehicle();
   const correctionsQuery = useOdometerCorrections();
   const vehicle = vehicleQuery.data ? toVehicle(vehicleQuery.data) : undefined;
@@ -89,6 +91,7 @@ export default function OdometerCorrectionScreen() {
       }
 
       const payload = { requestedKm, reason: reason.trim(), photoPaths };
+      let queued = false;
       try {
         await vehicleApi.submitOdometerCorrection(payload);
       } catch (caught) {
@@ -100,10 +103,25 @@ export default function OdometerCorrectionScreen() {
             method: 'POST',
             body: payload,
           });
+          queued = true;
         } else {
           throw caught;
         }
       }
+
+      // Keep the submission on-device so the confirmation screen can render it
+      // even when the request was only queued offline.
+      dispatch({
+        type: 'odometer/correct',
+        correction: {
+          vehicleId: vehicle.id,
+          recordedKm,
+          requestedKm,
+          reason: reason.trim(),
+          photoUris: [odometerPhoto, supportPhoto].filter(Boolean) as string[],
+          queued,
+        },
+      });
 
       router.replace('/vehicle/odometer/submitted');
     } catch (caught) {

@@ -17,6 +17,7 @@ import {
   ScreenHeader,
   Text,
 } from '@/components/ui';
+import { SUPERVISOR_PHONE } from '@/lib/api/config';
 import { formatRelative } from '@/lib/format';
 import { useNotifications } from '@/hooks/useNotifications';
 import { colors, radius, spacing } from '@/theme';
@@ -30,7 +31,7 @@ const SEVERITY: Record<NotificationSeverity, { hero: string; icon: IconName; hea
 
 export default function NotificationDetailScreen() {
   const { notificationId } = useLocalSearchParams<{ notificationId: string }>();
-  const { notifications, markRead } = useNotifications();
+  const { notifications, markRead } = useNotifications();  const supervisorPhone = SUPERVISOR_PHONE;
 
   const notification = useMemo(
     () => notifications.find((entry) => entry.id === notificationId),
@@ -105,16 +106,22 @@ export default function NotificationDetailScreen() {
             onPress={() => router.push(`/trip/${notification.tripId}`)}
           />
         ) : null}
-        <Pressable
-          onPress={() => Linking.openURL('tel:+622150001234')}
-          accessibilityRole="button"
-          style={styles.ghostAction}
-        >
-          <Icon name="phone" size={18} color={colors.secondary} />
-          <Text variant="labelLg" color="secondary">
-            Hubungi Supervisor
-          </Text>
-        </Pressable>
+        {supervisorPhone ? (
+          <Pressable
+            onPress={() =>
+              void Linking.openURL(`tel:${supervisorPhone.replace(/[^+\d]/g, '')}`).catch(
+                () => undefined,
+              )
+            }
+            accessibilityRole="button"
+            style={styles.ghostAction}
+          >
+            <Icon name="phone" size={18} color={colors.secondary} />
+            <Text variant="labelLg" color="secondary">
+              Hubungi Supervisor
+            </Text>
+          </Pressable>
+        ) : null}
       </BottomBar>
     </Screen>
   );

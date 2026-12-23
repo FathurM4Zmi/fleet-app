@@ -1,6 +1,5 @@
 import { ApiError } from '@/lib/api/client';
 import {
-  clearOutbox,
   enqueue,
   flushOutbox,
   getOutbox,
@@ -53,8 +52,14 @@ describe('offline outbox', () => {
     jest.useFakeTimers({ now: new Date('2026-01-01T08:00:00.000Z') });
     mockApiRequest.mockReset();
     mockUploadImage.mockReset();
-    await clearOutbox();
     await loadOutbox();
+    // Drain anything left over from a previous test with a healthy server.
+    if (getOutbox().length > 0) {
+      mockApiRequest.mockResolvedValue(undefined);
+      await flushOutbox();
+    }
+    mockApiRequest.mockReset();
+    mockUploadImage.mockReset();
   });
 
   afterEach(() => {

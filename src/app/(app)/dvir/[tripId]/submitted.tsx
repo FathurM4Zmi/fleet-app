@@ -32,14 +32,16 @@ export default function DvirSubmittedScreen() {
   }>();
 
   const inspectionType: 'pre' | 'post' = type === 'post' ? 'post' : 'pre';
-  const { trip, vehicle, driver } = useTrip(tripId);
-  const { inspection } = useDvirForm(tripId, inspectionType);
+  const { trip, vehicle, driver, preTrip, postTrip } = useTrip(tripId);
+  const { inspection: localInspection } = useDvirForm(tripId, inspectionType);
+  const serverInspection = inspectionType === 'pre' ? preTrip : postTrip;
+  const inspection = localInspection ?? serverInspection;
   const { trips } = useTrips();
   const insets = useSafeAreaInsets();
 
-  const failed = result === 'failed';
+  const failed = result === 'failed' || inspection?.status === 'failed';
 
-  if (!trip) {
+  if (!trip || !inspection) {
     return (
       <Screen>
         <ScreenHeader title="Laporan DVIR" onBack />
@@ -48,11 +50,10 @@ export default function DvirSubmittedScreen() {
     );
   }
 
-  const reportNo = trip.code.replace('TRP', 'DVIR');
-  const workOrder = trip.code.replace('TRP', 'WO');
-  const submittedAt = inspection?.submittedAt ?? new Date().toISOString();
-  const submittedTime = formatTime(submittedAt);
-  const photos = (inspection?.items ?? []).filter((item) => item.result === 'fail' && item.photoUri);
+  const reportNo = inspection.id.startsWith('dvir-') ? 'Menunggu sinkronisasi' : inspection.id;
+  const submittedAt = inspection.submittedAt;
+  const submittedTime = submittedAt ? formatTime(submittedAt) : '—';
+  const photos = inspection.items.filter((item) => item.result === 'fail' && item.photoUri);
 
   const completedTrips = trips.filter((entry) => entry.status === 'completed');
   const totalKm = completedTrips.reduce((sum, entry) => sum + entry.distanceKm, 0);
@@ -121,7 +122,7 @@ export default function DvirSubmittedScreen() {
               </View>
               <Text variant="bodyBold">{vehicle?.plate ?? '—'}</Text>
             </View>
-            <Badge label={failed ? 'Menunggu Tinjauan' : 'Disetujui'} tone={failed ? 'warning' : 'success'} />
+            <Badge label={failed ? 'Menunggu Tinjauan' : 'Lulus'} tone={failed ? 'warning' : 'success'} />
           </View>
         </Card>
 
@@ -174,14 +175,14 @@ export default function DvirSubmittedScreen() {
                   <Text variant="labelSm" color="textMuted" style={styles.tracked}>
                     WORK ORDER OTOMATIS
                   </Text>
-                  <Text variant="headlineSm">{workOrder}</Text>
+                  <Text variant="headlineSm">Terkait laporan {reportNo}</Text>
                 </View>
               </View>
               <Badge label="Menunggu Perbaikan" tone="warning" />
             </View>
             <View style={styles.woFooter}>
               <Text variant="caption" color="textMuted">
-                Dibuat otomatis • Estimasi selesai besok
+                Dibuat otomatis dari DVIR • Menunggu penugasan teknisi
               </Text>
               <Icon name="forward" size={18} color={colors.textMuted} />
             </View>
@@ -230,7 +231,7 @@ export default function DvirSubmittedScreen() {
             </Text>
             <View style={styles.odoRow}>
               <Text variant="displayLg">
-                {formatNumber(inspection?.odometerKm ?? 0)}{' '}
+                {formatNumber(inspection.odometerKm)}{' '}
                 <Text variant="caption" color="textSecondary">
                   km
                 </Text>
@@ -250,7 +251,6 @@ export default function DvirSubmittedScreen() {
             </Text>
             <SummaryRow label="Trip diselesaikan" value={`${completedTrips.length} trip`} divider />
             <SummaryRow label="Total jarak" value={`${formatNumber(totalKm)} km`} divider />
-            <SummaryRow label="BBM diisi" value={`${formatNumber(Math.round(totalKm * 0.28))} Liter`} divider />
             <SummaryRow label="Jam kerja" value={`${totalHours} jam`} />
           </Card>
         ) : null}
@@ -262,18 +262,16 @@ export default function DvirSubmittedScreen() {
           </Text>
           <View style={styles.timeline}>
             <View style={styles.timelineRail} />
-            {(failed
-              ? [
-                  { label: 'DVIR terkirim', sub: `Pengemudi: ${driver?.name ?? 'Pengemudi'}`, time: submittedTime, tone: 'info' as Tone, icon: 'check' as IconName },
-                  { label: 'Work order dibuat otomatis', sub: 'Sistem Logistik FleetOps', time: submittedTime, tone: 'warning' as Tone, icon: 'workOrder' as IconName },
-                  { label: 'Supervisor diberi tahu', sub: 'Notifikasi push dikirim', time: submittedTime, tone: 'info' as Tone, icon: 'notifications' as IconName },
-                  { label: 'Tinjauan supervisor', sub: 'Dalam antrean verifikasi', time: 'Menunggu', tone: 'idle' as Tone, icon: null },
-                ]
-              : [
-                  { label: 'Laporan terkirim', sub: undefined, time: submittedTime, tone: 'success' as Tone, icon: 'check' as IconName },
-                  { label: 'Nilai keamanan harian diperbarui', sub: undefined, time: submittedTime, tone: 'success' as Tone, icon: 'check' as IconName },
-                  { label: 'Rekap shift dikirim ke supervisor', sub: undefined, time: submittedTime, tone: 'info' as Tone, icon: 'check' as IconName },
-                ]
+            {(
+              failed
+                ? [
+                    { label: 'DVIR terkirim', sub: `Pengemudi: ${driver?.name ?? '—'}`, time: submittedTime, tone: 'info' as Tone, icon: 'check' as IconName },
+                    { label: 'Menunggu tinjauan supervisor', sub: 'Perbaikan wajib sebelum assignment baru', time: 'Menunggu', tone: 'idle' as Tone, icon: null },
+                  ]
+                : [
+                    { label: 'DVIR terkirim', sub: `Pengemudi: ${driver?.name ?? '—'}`, time: submittedTime, tone: 'success' as Tone, icon: 'check' as IconName },
+                    { label: 'Laporan lulus', sub: 'Semua item pemeriksaan lolos', time: submittedTime, tone: 'success' as Tone, icon: 'verified' as IconName },
+                  ]
             ).map((event) => (
               <View key={event.label} style={styles.timelineRow}>
                 <View style={[styles.timelineDot, { backgroundColor: TONE_COLOR[event.tone].bg }]}>

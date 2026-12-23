@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   Animated,
   Easing,
   Linking,
@@ -9,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { Icon, type IconName } from '@/components/Icon';
@@ -22,10 +20,12 @@ import { useTrip } from '@/hooks/useTrip';
 import { useTripRoutePlan } from '@/hooks/useTripRoutePlan';
 import { tripOpsApi } from '@/lib/api/endpoints';
 import { addHours, estimatedDurationHours, formatKm, formatRecency, formatTime } from '@/lib/format';
+import { pathLengthKm } from '@/lib/geo';
+import { confirmAction, notify } from '@/lib/notify';
 import { colors, radius, spacing } from '@/theme';
 
-const NOTE_LIMIT = 200;
-const NOTE_PRESETS = ['+ Macet', '+ Berhenti', '+ Reroute'] as const;
+/** Server hanya mengirim jejak 6 jam terakhir (lihat GetMyTripTrackingQuery). */
+const TRAIL_WINDOW_HOURS = 6;
 
 export default function TripExecutionScreen() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
@@ -36,8 +36,7 @@ export default function TripExecutionScreen() {
   const routePlan = useTripRoutePlan(tripId);
   const live = useLiveLocation();
 
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);  const [now, setNow] = useState(() => Date.now());  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(timer); }, []);
 
   // FRD-MOB-TRK-02 — jejak baru dari server langsung memperbarui peta.
   useRealtime('tracking', () => void trackingQuery.refetch());
@@ -82,7 +81,18 @@ export default function TripExecutionScreen() {
   const activeIndex = completed ? 3 : arrived ? 2 : status === 'in_progress' ? 1 : 0;
 
   const etaIso = addHours(trip.scheduledAt, estimatedDurationHours(trip.distanceKm));
-  const remainingKm = Math.max(0, Math.round(trip.distanceKm * (arrived ? 0 : 0.4)));
+  // Sisa jarak dihitung dari jejak GPS, sama seperti layar Posisi Trip. Bila
+  // jejak sudah melewati jendela 6 jam, tampilkan "—" daripada menebak.
+  const startedEvent = trip.timeline.find((event) => event.id === 'started');
+  const startedAgoMs = startedEvent?.done ? now - new Date(startedEvent.at).getTime() : null;
+  const remainingKm =
+    arrived
+      ? 0
+      : startedAgoMs == null
+        ? Math.round(trip.distanceKm)
+        : startedAgoMs > TRAIL_WINDOW_HOURS * 3_600_000
+          ? null
+          : Math.max(0, Math.round(trip.distanceKm - pathLengthKm(trail)));
   const etaLabel = arrived ? 'Tiba' : `Est. ${formatTime(etaIso)} WIB`;
 
   const run = async (action: () => Promise<void>, failureTitle: string) => {
@@ -91,7 +101,7 @@ export default function TripExecutionScreen() {
     try {
       await action();
     } catch (error) {
-      Alert.alert(
+      notify(
         failureTitle,
         error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.',
       );
@@ -103,32 +113,22 @@ export default function TripExecutionScreen() {
   // FRD-MOB-TRIPEXEC-01/02 — transisi status tidak boleh terjadi karena salah tap.
   // react-native-web tidak punya Alert, jadi di web pakai confirm().
   const confirmStart = () => {
-    const go = () => void run(start, 'Gagal memulai trip');
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm?.('Mulai perjalanan?')) go();
-      return;
-    }
-    Alert.alert('Mulai perjalanan?', undefined, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Mulai', onPress: go },
-    ]);
+    confirmAction('Mulai perjalanan?', undefined, 'Mulai', () =>
+      void run(start, 'Gagal memulai trip'),
+    );
   };
 
   const confirmComplete = () => {
-    const message = 'Selesaikan trip dan lanjut unggah bukti pengiriman.';
-    const go = () =>
-      void run(async () => {
-        await complete();
-        router.push(`/pod/${trip.id}/capture`);
-      }, 'Gagal menyelesaikan trip');
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm?.(`Selesaikan trip?\n\n${message}`)) go();
-      return;
-    }
-    Alert.alert('Selesaikan trip?', message, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Selesaikan', onPress: go },
-    ]);
+    confirmAction(
+      'Selesaikan trip?',
+      'Selesaikan trip dan lanjut unggah bukti pengiriman.',
+      'Selesaikan',
+      () =>
+        void run(async () => {
+          await complete();
+          router.push(`/pod/${trip.id}/capture`);
+        }, 'Gagal menyelesaikan trip'),
+    );
   };
 
   const handlePrimary = async () => {
@@ -182,7 +182,9 @@ export default function TripExecutionScreen() {
             <Text variant="labelSm" style={styles.mapPillText}>
               {arrived
                 ? `Tiba di ${trip.destination}`
-                : `${formatKm(remainingKm)} lagi • ${etaLabel}`}
+                : remainingKm == null
+                  ? `Sisa jarak belum tersedia • ${etaLabel}`
+                  : `${formatKm(remainingKm)} lagi • ${etaLabel}`}
             </Text>
           </View>
           <Pressable
@@ -265,49 +267,6 @@ export default function TripExecutionScreen() {
                 label="Aset"
                 onPress={() => router.push(`/trip/${tripId}/assets`)}
               />
-            </View>
-          </Card>
-        </View>
-
-        {/* Travel notes */}
-        <View style={styles.section}>
-          <Text variant="labelMd" color="textSecondary" style={styles.sectionLabel}>
-            CATATAN PERJALANAN
-          </Text>
-          <Card shadow>
-            <View style={styles.noteWrap}>
-              <TextInput
-                value={note}
-                onChangeText={(value) => setNote(value.slice(0, NOTE_LIMIT))}
-                placeholder="Catat kejadian di jalan…"
-                placeholderTextColor={colors.textMuted}
-                multiline
-                numberOfLines={3}
-                maxLength={NOTE_LIMIT}
-                style={styles.noteInput}
-              />
-              <Text variant="micro" color="textMuted" style={styles.noteCount}>
-                {note.length}/{NOTE_LIMIT}
-              </Text>
-            </View>
-            <View style={styles.presets}>
-              {NOTE_PRESETS.map((preset) => (
-                <Pressable
-                  key={preset}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    setNote((current) => {
-                      const next = current ? `${current} ${preset}` : preset;
-                      return next.slice(0, NOTE_LIMIT);
-                    })
-                  }
-                  style={styles.preset}
-                >
-                  <Text variant="caption" color={colors.textSecondary}>
-                    {preset}
-                  </Text>
-                </Pressable>
-              ))}
             </View>
           </Card>
         </View>

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -55,7 +55,7 @@ export default function NotificationsScreen() {
       // FRD-MOB-NOTIF — konfirmasi bahwa tidak ada lagi yang belum dibaca.
       notify('Semua notifikasi telah dibaca.');
     } catch (error) {
-      Alert.alert(
+      notify(
         'Gagal menandai notifikasi',
         error instanceof Error ? error.message : 'Coba lagi.',
       );

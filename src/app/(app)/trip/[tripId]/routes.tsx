@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { MapCanvas } from '@/components/MapCanvas';
@@ -10,6 +10,7 @@ import { useTripRoutes } from '@/hooks/api/useDriverData';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useTrip } from '@/hooks/useTrip';
 import { tripOpsApi } from '@/lib/api/endpoints';
+import { confirmAction } from '@/lib/notify';
 import { colors, radius, shadows, spacing } from '@/theme';
 import type { RouteOption } from '@/data/types';
 
@@ -56,13 +57,11 @@ export default function SelectRouteScreen() {
   const confirmApply = () => {
     const option = routeOptions.find((candidate) => candidate.key === selected);
     if (!option) return;
-    Alert.alert(
+    confirmAction(
       'Terapkan rute ini?',
       `${option.title} • ${option.minutes} menit • ${option.km} km. Rute disarankan, belum diterapkan. Konfirmasi untuk menyimpan.`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        { text: 'Terapkan', onPress: () => void apply() },
-      ],
+      'Terapkan',
+      () => void apply(),
     );
   };
 
@@ -86,7 +85,12 @@ export default function SelectRouteScreen() {
         subtitle="Rute Disarankan"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Perbarui kondisi" hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Perbarui kondisi"
+            hitSlop={8}
+            onPress={() => void query.refetch()}
+          >
             <Icon name="refresh" size={22} color={colors.secondary} />
           </Pressable>
         }

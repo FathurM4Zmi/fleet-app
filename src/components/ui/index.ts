@@ -4,6 +4,7 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Card, type CardProps } from './Card';
 export { Divider, type DividerProps } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { HelpButton, type HelpButtonProps } from './HelpButton';
 export { KeyValueRow, type KeyValueRowProps } from './KeyValueRow';
 export { ListRow, type ListRowProps } from './ListRow';
 export { PinInput, type PinInputProps } from './PinInput';

@@ -381,6 +381,8 @@ export interface OdometerCorrection {
   reason: string;
   photoUris: string[];
   status: 'pending' | 'approved' | 'rejected';
+  /** True when the submission is only queued on-device and not on the server yet. */
+  queued?: boolean;
   /** ISO datetime. */
   submittedAt: string;
 }

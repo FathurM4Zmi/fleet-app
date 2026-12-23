@@ -71,7 +71,7 @@ Legenda status: **Terpenuhi** (perilaku ada di layar/kode mobile), **Terpenuhi (
 |---|---|---|---|
 | `FRD-MOB-DVIR-01` | Checklist & Foto Defect | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi |
 | `FRD-MOB-DVIR-02` | Offline-safe | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi — foto disimpan sebagai URI lokal dan diunggah otomatis saat sync. |
-| `FRD-MOB-DVIR-03` | Fail → Block + WO | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi (server) — unit diblok + WO dibuat; `work-order.tsx` menampilkan hasilnya. |
+| `FRD-MOB-DVIR-03` | Fail → Block + WO | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Sebagian — unit diblok + WO dibuat di server; `work-order.tsx` hanya menampilkan referensi laporan DVIR (server/lokal) dan status "menunggu penugasan teknisi", belum mengambil nomor/status WO dari endpoint work order. |
 | `FRD-MOB-DVIR-04` | Item Gagal Wajib Foto | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi |
 
 ## DEF
@@ -148,7 +148,7 @@ Legenda status: **Terpenuhi** (perilaku ada di layar/kode mobile), **Terpenuhi (
 |---|---|---|---|
 | `FRD-MOB-POD-01` | Capture Bukti | `src/app/(app)/pod/[tripId]/*`, `src/hooks/usePodForm.ts` | Terpenuhi — foto + tanda tangan wajib, sesuai FRD & API-CONTRACT. |
 | `FRD-MOB-POD-02` | Immutable | `src/app/(app)/pod/[tripId]/*`, `src/hooks/usePodForm.ts` | Terpenuhi (server) — append-only, tanpa aksi ubah di mobile. |
-| `FRD-MOB-POD-03` | Offline Sync | `src/app/(app)/pod/[tripId]/*`, `src/hooks/usePodForm.ts` | Terpenuhi — foto & tanda tangan diunggah saat sync; task `start` ikut diantrekan sebagai prelude. |
+| `FRD-MOB-POD-03` | Offline Sync | `src/app/(app)/pod/[tripId]/*`, `src/hooks/usePodForm.ts` | Terpenuhi — foto & tanda tangan diunggah saat sync; task `start` ikut diantrekan sebagai prelude; layar sukses membedakan antre offline vs terkirim berdasarkan hasil antrean (tidak ditandai sinkron saat mount). |
 | `FRD-MOB-POD-04` | Notifikasi Pelanggan | `src/app/(app)/pod/[tripId]/*`, `src/hooks/usePodForm.ts` | Terpenuhi (server) — `DeliverMyTaskHandler` memanggil `ICustomerNotifier`. |
 
 ## PERF
@@ -185,7 +185,7 @@ Legenda status: **Terpenuhi** (perilaku ada di layar/kode mobile), **Terpenuhi (
 |---|---|---|---|
 | `FRD-MOB-SAF-01` | Feed Peristiwa Pribadi | `src/app/(app)/safety.tsx`, `src/lib/push.ts` | Terpenuhi |
 | `FRD-MOB-SAF-02` | Bukti Event | `src/app/(app)/safety.tsx`, `src/lib/push.ts` | Terpenuhi |
-| `FRD-MOB-SAF-03` | Skor Safety Pribadi | `src/app/(app)/safety.tsx`, `src/lib/push.ts` | Terpenuhi |
+| `FRD-MOB-SAF-03` | Skor Safety Pribadi | `src/app/(app)/safety.tsx`, `src/lib/push.ts` | Terpenuhi — skor diambil dari komponen `safety` pada DNA server (`/api/driver/dna`), bukan penalti lokal. |
 | `FRD-MOB-SAF-04` | Immutable | `src/app/(app)/safety.tsx`, `src/lib/push.ts` | Terpenuhi |
 | `FRD-MOB-SAF-05` | Push Event Kritis | `src/app/(app)/safety.tsx`, `src/lib/push.ts` | Terpenuhi — push lewat `src/lib/push.ts`; butuh development build. |
 | `FRD-MOB-SAF-06` | Batas Lingkup Mobile | `src/app/(app)/safety.tsx`, `src/lib/push.ts` | Terpenuhi |
@@ -237,7 +237,7 @@ Legenda status: **Terpenuhi** (perilaku ada di layar/kode mobile), **Terpenuhi (
 
 ## Cakupan pengujian otomatis
 
-`npx jest` — **14 suite, 116 test lulus**. Yang ditutup otomatis:
+`npx jest` — **19 suite, 128 test lulus**. Yang ditutup otomatis:
 
 | Area | Berkas | Cakupan |
 |---|---|---|
@@ -246,6 +246,11 @@ Legenda status: **Terpenuhi** (perilaku ada di layar/kode mobile), **Terpenuhi (
 | POD | `src/__tests__/pod-form.test.tsx` | Foto + tanda tangan + geo + timestamp, prelude start task, enqueue offline, tanpa prelude bila task sudah jalan |
 | Antrean offline | `src/lib/__tests__/outbox.test.ts`, `src/__tests__/outbox-sync.test.tsx` | Persistensi, urutan kirim, retry/maksimum, bukti diunggah, flush otomatis saat koneksi kembali & app foreground |
 | Cache offline | `src/lib/__tests__/queryCache.test.ts` | Simpan/baca/hapus cache trip, isi rusak diabaikan |
+| Inbox | `src/__tests__/inbox-screen.test.tsx` | Daftar trip + jumlah terhitung, filter status, gagal terima tugas saat offline memanggil notify |
+| BBM | `src/__tests__/fuel-screen.test.tsx` | Unggah foto + kirim payload; offline enqueue dengan URI lokal |
+| Kerusakan | `src/__tests__/damage-screen.test.tsx` | Unggah foto + lapor kerusakan; offline enqueue dengan URI lokal |
+| Settlement | `src/__tests__/settlement-screen.test.tsx` | Ringkasan + unduh slip; error offline menampilkan empty state |
+| Tracking | `src/__tests__/tracking-screen.test.tsx` | Telemetri (kecepatan, BBM, GPS, koordinat); offline menampilkan data basi + peringatan |
 
 ## Batasan yang tersisa (bukan gap kode)
 

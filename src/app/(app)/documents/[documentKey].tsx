@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import {
@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   EmptyState,
+  HelpButton,
   Screen,
   ScreenBody,
   ScreenHeader,
@@ -92,9 +93,13 @@ export default function DocumentDetailScreen() {
         title="Detail Dokumen"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Menu opsi" hitSlop={8}>
-            <Icon name="more" size={22} color={colors.onSurface} />
-          </Pressable>
+          <HelpButton
+            label="Menu opsi"
+            icon="more"
+            color={colors.onSurface}
+            title="Opsi dokumen"
+            message="Gunakan tombol Unggah Foto Baru di bagian bawah untuk memperbarui foto dokumen ini."
+          />
         }
       />
 
@@ -109,7 +114,7 @@ export default function DocumentDetailScreen() {
               </Text>
             </View>
             <Text variant="labelSm" color="textMuted" style={styles.mono}>
-              ID-IND
+              {document.key.toUpperCase()}
             </Text>
           </View>
 

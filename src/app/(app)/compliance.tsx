@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { Button, Card, Screen, ScreenBody, ScreenHeader, Text } from '@/components/ui';
+import { Button, Card, HelpButton, Screen, ScreenBody, ScreenHeader, Text } from '@/components/ui';
 import { toChecklist, toComplianceDocuments, toIncidents } from '@/data/adapters';
 import type { DocumentStatus } from '@/data/types';
 import { useCompliance, useDocuments } from '@/hooks/api/useDriverData';
@@ -40,9 +40,11 @@ export default function ComplianceScreen() {
         title="Kepatuhan"
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Bantuan" hitSlop={8}>
-            <Icon name="help" size={22} color={colors.secondary} />
-          </Pressable>
+          <HelpButton
+            label="Bantuan"
+            title="Kepatuhan"
+            message="Kelengkapan dokumen dan checklist kepatuhan dihitung dari data server. Segera perbarui dokumen yang mendekati kedaluwarsa."
+          />
         }
       />
 
@@ -143,10 +145,9 @@ export default function ComplianceScreen() {
         <Card padded={false} shadow>
           {incidents.map((incident, index) => (
             <View key={incident.key}>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.incidentRow, pressed && styles.pressed]}
-              >
+            <View
+              style={styles.incidentRow}
+            >
                 <View style={styles.incidentBody}>
                   <Text variant="labelSm" color="textSecondary">
                     {incident.date}
@@ -162,7 +163,7 @@ export default function ComplianceScreen() {
                   </View>
                   <Icon name="forward" size={18} color={colors.outlineVariant} />
                 </View>
-              </Pressable>
+              </View>
 
               {index < incidents.length - 1 ? <View style={styles.rowDivider} /> : null}
             </View>

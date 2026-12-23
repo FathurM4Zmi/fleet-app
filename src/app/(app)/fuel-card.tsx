@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { EmptyState, Screen, ScreenHeader, Text } from '@/components/ui';
+import { EmptyState, HelpButton, Screen, ScreenHeader, Text } from '@/components/ui';
 import { toFuelCard, toFuelTransaction } from '@/data/adapters';
 import { useFuelCard, useFuelTransactions } from '@/hooks/api/useDriverData';
 import { formatNumber, maskCardNumber } from '@/lib/format';
@@ -66,9 +66,13 @@ export default function FuelCardScreen() {
         subtitle={card.holder}
         onBack
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Bantuan" hitSlop={8}>
-            <Icon name="help" size={22} color={colors.onSurfaceVariant} />
-          </Pressable>
+          <HelpButton
+            label="Bantuan"
+            icon="help"
+            color={colors.onSurfaceVariant}
+            title="Kartu BBM"
+            message="Sisa saldo dan riwayat transaksi kartu BBM berasal dari server. Hubungi supervisor bila ada transaksi yang tidak sesuai."
+          />
         }
       />
 

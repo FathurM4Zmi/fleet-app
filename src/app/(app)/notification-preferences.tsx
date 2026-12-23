@@ -4,12 +4,13 @@
  */
 
 import { useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Button, Card, Screen, ScreenBody, ScreenHeader, Text } from '@/components/ui';
 import { useApiQuery } from '@/hooks/api/useApiQuery';
 import { notificationApi } from '@/lib/api/endpoints';
+import { notify } from '@/lib/notify';
 import {
   presentLocalNotification,
   pushRegistrationError,
@@ -56,7 +57,7 @@ export default function NotificationPreferencesScreen() {
       await notificationApi.setPreference(type, next);
     } catch (error) {
       setOverrides((previous) => ({ ...previous, [type]: !next }));
-      Alert.alert(
+      notify(
         'Gagal menyimpan preferensi',
         error instanceof Error ? error.message : 'Periksa koneksi lalu coba lagi.',
       );
@@ -74,7 +75,7 @@ export default function NotificationPreferencesScreen() {
         'Uji notifikasi FleetOps',
         'Jika banner ini muncul, izin notifikasi perangkat sudah aktif.',
       );
-      Alert.alert(
+      notify(
         error ? 'Push belum terdaftar' : 'Permintaan dikirim',
         error ??
           'Bila banner tidak muncul, buka Pengaturan perangkat → Aplikasi → FleetOps Driver → Notifikasi, lalu izinkan.',

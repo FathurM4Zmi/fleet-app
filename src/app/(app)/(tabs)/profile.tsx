@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -15,8 +15,9 @@ import {
   useSettlement,
   useVehicle,
 } from '@/hooks/api/useDriverData';
-import { profileApi } from '@/lib/api/endpoints';
+import { authApi, profileApi } from '@/lib/api/endpoints';
 import { scoreTone } from '@/lib/format';
+import { confirmAction, notify } from '@/lib/notify';
 import { emptyDriver } from '@/store/app';
 import { useAuth } from '@/store/auth';
 import { colors, radius, spacing } from '@/theme';
@@ -29,8 +30,8 @@ interface MenuEntry {
   value: string;
   tone?: 'neutral' | 'primary' | 'warning';
   badge?: { label: string; tone: 'warning' | 'success' };
-  /** Route opened by the row. */
-  href: Href;
+  /** Route opened by the row; omitted for rows that open a sheet. */
+  href?: Href;
 }
 
 /** Document types seeded by the API (FRD-MOB-PROFILE-02). */
@@ -83,7 +84,43 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  const [pinOpen, setPinOpen] = useState(false);
+  const [currentPin, setCurrentPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+
   const canSaveEdit = draftName.trim().length > 1 && draftPhone.trim().length >= 8;
+  const canSavePin =
+    /^\d{6}$/.test(currentPin) &&
+    /^\d{6}$/.test(newPin) &&
+    newPin === confirmPin &&
+    newPin !== currentPin &&
+    !pinSaving;
+
+  const openPin = () => {
+    setCurrentPin('');
+    setNewPin('');
+    setConfirmPin('');
+    setPinError(null);
+    setPinOpen(true);
+  };
+
+  const savePin = async () => {
+    if (!canSavePin) return;
+    setPinSaving(true);
+    setPinError(null);
+    try {
+      await authApi.changePin(currentPin, newPin);
+      setPinOpen(false);
+      notify('PIN berhasil diubah', 'Gunakan PIN baru pada login berikutnya.');
+    } catch (error) {
+      setPinError(error instanceof Error ? error.message : 'Gagal mengubah PIN.');
+    } finally {
+      setPinSaving(false);
+    }
+  };
 
   const openEdit = () => {
     setDraftName(driver.name);
@@ -194,6 +231,13 @@ export default function ProfileScreen() {
       label: 'Peristiwa Safety',
       value: 'Lihat riwayat',
       href: '/safety',
+    },
+    {
+      key: 'changePin',
+      icon: 'lock',
+      iconColor: colors.onSurfaceVariant,
+      label: 'Ganti PIN',
+      value: 'Ubah PIN',
     },
   ];
 
@@ -307,7 +351,7 @@ export default function ProfileScreen() {
             {features.map((entry, index) => (
               <View key={entry.key}>
                 <Pressable
-                  onPress={() => router.push(entry.href)}
+                  onPress={() => (entry.href ? router.push(entry.href) : openPin())}
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
                 >
@@ -377,21 +421,14 @@ export default function ProfileScreen() {
         </View>
 
         <Pressable
-          onPress={() => {
-            const message =
-              'Data yang belum terkirim tetap disimpan di perangkat dan akan dikirim saat Anda masuk kembali.';
-            // react-native-web ships a no-op Alert (dist/exports/Alert is an
-            // empty class), so a confirmation dialog on web silently did
-            // nothing and the logout button never fired.
-            if (Platform.OS === 'web') {
-              if (globalThis.confirm?.(`Keluar dari akun?\n\n${message}`)) void logout();
-              return;
-            }
-            Alert.alert('Keluar dari akun?', message, [
-              { text: 'Batal', style: 'cancel' },
-              { text: 'Keluar', style: 'destructive', onPress: () => void logout() },
-            ]);
-          }}
+          onPress={() =>
+            confirmAction(
+              'Keluar dari akun?',
+              'Data yang belum terkirim tetap disimpan di perangkat dan akan dikirim saat Anda masuk kembali.',
+              'Keluar',
+              () => void logout(),
+            )
+          }
           accessibilityRole="button"
           style={styles.logout}
         >
@@ -434,6 +471,62 @@ export default function ProfileScreen() {
           disabled={!canSaveEdit || saving}
           onPress={() => {
             void saveEdit();
+          }}
+        />
+      </Sheet>
+
+      <Sheet
+        visible={pinOpen}
+        onClose={() => setPinOpen(false)}
+        title="Ganti PIN"
+        description="Masukkan PIN lama dan PIN baru 6 digit."
+      >
+        <TextField
+          label="PIN saat ini"
+          value={currentPin}
+          onChangeText={(value) => setCurrentPin(value.replace(/\D/g, '').slice(0, 6))}
+          leftIcon="lock"
+          password
+          keyboardType="number-pad"
+          placeholder="6 digit"
+          maxLength={6}
+        />
+        <TextField
+          label="PIN baru"
+          value={newPin}
+          onChangeText={(value) => setNewPin(value.replace(/\D/g, '').slice(0, 6))}
+          leftIcon="lock"
+          password
+          keyboardType="number-pad"
+          placeholder="6 digit"
+          maxLength={6}
+        />
+        <TextField
+          label="Ulangi PIN baru"
+          value={confirmPin}
+          onChangeText={(value) => setConfirmPin(value.replace(/\D/g, '').slice(0, 6))}
+          leftIcon="lock"
+          password
+          keyboardType="number-pad"
+          placeholder="6 digit"
+          maxLength={6}
+          error={
+            confirmPin.length === 6 && newPin !== confirmPin
+              ? 'Konfirmasi PIN tidak sama.'
+              : undefined
+          }
+        />
+        {pinError ? (
+          <Text variant="labelMd" color="critical">
+            {pinError}
+          </Text>
+        ) : null}
+        <Button
+          label={pinSaving ? 'Menyimpan…' : 'Simpan PIN Baru'}
+          icon="save"
+          disabled={!canSavePin}
+          onPress={() => {
+            void savePin();
           }}
         />
       </Sheet>
