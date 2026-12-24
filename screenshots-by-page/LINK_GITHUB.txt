@@ -1,2 +1,0 @@
-Project: FleetOps Driver (fleet-app)
-GitHub Repository: https://github.com/FathurM4Zmi/fleet-app
