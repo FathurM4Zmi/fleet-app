@@ -17,6 +17,7 @@ import {
   ScreenHeader,
   Text,
 } from '@/components/ui';
+import { useDvirWorkOrder } from '@/hooks/api/useDriverData';
 import { useDvirForm } from '@/hooks/useDvirForm';
 import { useTrip } from '@/hooks/useTrip';
 import { mediaUrl } from '@/lib/api/config';
@@ -24,6 +25,19 @@ import { formatDateTime, formatTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
 type Tone = 'success' | 'warning' | 'info' | 'idle';
+type BadgeTone = 'success' | 'warning' | 'critical' | 'info' | 'neutral';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** WorkOrderStatus backend → tone badge & timeline. */
+const WO_STATUS_TONE: Record<string, Tone> = {
+  Open: 'warning',
+  Assigned: 'info',
+  InProgress: 'info',
+  Done: 'success',
+  Closed: 'success',
+  Cancelled: 'idle',
+};
 
 const TONE_COLOR: Record<Tone, { fg: string; bg: string }> = {
   success: { fg: colors.success, bg: colors.successContainer },
@@ -39,6 +53,11 @@ export default function DvirWorkOrderScreen() {
   const { trip, vehicle, driver, preTrip, postTrip } = useTrip(tripId);
   const { inspection: localInspection } = useDvirForm(tripId, inspectionType);
   const inspection = localInspection ?? (inspectionType === 'pre' ? preTrip : postTrip);
+
+  // FRD-MOB-DVIR-03 — hanya DVIR yang sudah tersimpan di server (id UUID) yang
+  // punya work order; inspeksi offline masih ber-id lokal `dvir-…`.
+  const serverId = inspection && UUID_RE.test(inspection.id) ? inspection.id : undefined;
+  const workOrder = useDvirWorkOrder(serverId).data;
 
   if (!trip || !inspection) {
     return (
@@ -60,6 +79,11 @@ export default function DvirWorkOrderScreen() {
   const failures = inspection.items.filter((item) => item.result === 'fail');
   const photos = failures.filter((item) => item.photoUri);
 
+  const woTone: Tone = workOrder ? (WO_STATUS_TONE[workOrder.status] ?? 'warning') : 'idle';
+  const woBadgeTone: BadgeTone = woTone === 'idle' ? 'neutral' : woTone;
+  const woTime = workOrder
+    ? (workOrder.closedAt ?? workOrder.completedDate ?? workOrder.startedAt ?? workOrder.scheduledDate)
+    : undefined;
   const timeline: { label: string; sub?: string; time: string; tone: Tone; icon: IconName | null }[] = [
     {
       label: 'DVIR terkirim',
@@ -68,13 +92,21 @@ export default function DvirWorkOrderScreen() {
       tone: 'info',
       icon: 'check',
     },
-    {
-      label: 'Menunggu penugasan teknisi',
-      sub: 'Perbaikan dikelola supervisor',
-      time: 'Menunggu',
-      tone: 'idle',
-      icon: null,
-    },
+    workOrder
+      ? {
+          label: workOrder.statusLabel,
+          sub: `WO ${workOrder.woNumber}`,
+          time: woTime ? formatTime(woTime) : '—',
+          tone: woTone,
+          icon: null,
+        }
+      : {
+          label: 'Menunggu penugasan teknisi',
+          sub: 'Perbaikan dikelola supervisor',
+          time: 'Menunggu',
+          tone: 'idle',
+          icon: null,
+        },
   ];
 
   return (
@@ -93,10 +125,15 @@ export default function DvirWorkOrderScreen() {
                 <Text variant="labelSm" color="textMuted" style={styles.tracked}>
                   WORK ORDER OTOMATIS
                 </Text>
-                <Text variant="headlineMd">DVIR {reportRef}</Text>
+                <Text variant="headlineMd">
+                  {workOrder ? workOrder.woNumber : `DVIR ${reportRef}`}
+                </Text>
               </View>
             </View>
-            <Badge label="Menunggu Perbaikan" tone="warning" />
+            <Badge
+              label={workOrder ? workOrder.statusLabel : 'Menunggu Perbaikan'}
+              tone={woBadgeTone}
+            />
           </View>
           <Text variant="caption" color="textSecondary" style={styles.heroNote}>
             Dibuat otomatis dari DVIR {inspectionType === 'pre' ? 'pre-trip' : 'post-trip'} •{' '}

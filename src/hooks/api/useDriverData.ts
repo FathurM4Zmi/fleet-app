@@ -23,6 +23,8 @@ export const useTripDetail = (tripId: string | undefined) =>
 export const useDvirQueue = () => useApiQuery(dvirApi.queue);
 export const useDvirHistory = (params: { vehicleId?: string; take?: number } = {}) =>
   useApiQuery(() => dvirApi.history(params), [params.vehicleId, params.take]);
+export const useDvirWorkOrder = (dvirId: string | undefined) =>
+  useApiQuery(() => dvirApi.workOrder(dvirId as string), [dvirId], { enabled: Boolean(dvirId) });
 
 /** Delivery tasks / POD. */
 export const useTasks = (params: { status?: string; take?: number } = {}) =>

@@ -122,11 +122,7 @@ function messageOf(error: unknown): string {
 
 /** Maps a native upload response to the stored path, or throws the server error. */
 function finishUpload(body: string, status: number): { path: string; url: string } {
-  if (status < 200 || status >= 300) {
-    const error = parseErrorText(body, status);
-    notifyUnauthorized(error.status);
-    throw error;
-  }
+  if (status < 200 || status >= 300) throw parseErrorText(body, status);
   return parseUploadResponse(body, status);
 }
 
@@ -227,12 +223,33 @@ export async function apiUpload(
   file: { uri: string; name: string; type: string },
   field = 'file',
 ): Promise<{ path: string; url: string }> {
-  const token = await tokenProvider();
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+  for (let attempt = 0; ; attempt++) {
+    const token = await tokenProvider();
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
 
+    try {
+      return await uploadOnce(path, file, field, headers);
+    } catch (error) {
+      // Same contract as apiRequest: an expired access token is refreshed once and
+      // the upload is retried, so a long form fill does not lose its photo.
+      if (error instanceof ApiError && error.status === 401 && attempt === 0 && (await tryRefresh())) {
+        continue;
+      }
+      if (error instanceof ApiError) notifyUnauthorized(error.status);
+      throw error;
+    }
+  }
+}
+
+async function uploadOnce(
+  path: string,
+  file: { uri: string; name: string; type: string },
+  field: string,
+  headers: Record<string, string>,
+): Promise<{ path: string; url: string }> {
   // Native: `fetch` + FormData with a `file://` URI fails with
   // "Network request failed" on the new architecture even when the API is
   // reachable, so the photo goes through expo-file-system's native uploader.
@@ -297,11 +314,7 @@ export async function apiUpload(
       signal: controller.signal,
     });
 
-    if (!response.ok) {
-      const error = await parseError(response);
-      notifyUnauthorized(error.status);
-      throw error;
-    }
+    if (!response.ok) throw await parseError(response);
     return parseUploadResponse(await response.text(), response.status);
   } catch (error) {
     if (error instanceof ApiError) throw error;

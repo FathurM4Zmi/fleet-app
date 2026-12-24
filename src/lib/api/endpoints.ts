@@ -14,6 +14,7 @@ import type {
   DriverTask,
   DriverTrip,
   DriverVehicle,
+  DriverWorkOrder,
   DvirQueueItem,
   DvirRecord,
   FuelCard,
@@ -162,6 +163,8 @@ export const dvirApi = {
     apiRequest<DvirRecord[]>(`${BASE}/dvir`, { query: params }),
   submit: (payload: DvirPayload) =>
     apiRequest<{ id: string }>(`${BASE}/dvir`, { method: 'POST', body: payload }),
+  workOrder: (dvirId: string) =>
+    apiRequest<DriverWorkOrder | undefined>(`${BASE}/dvir/${dvirId}/work-order`),
 };
 
 /* ── POD / task (M21) ───────────────────────────────────────────────── */

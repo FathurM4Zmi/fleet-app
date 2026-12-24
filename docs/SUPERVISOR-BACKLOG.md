@@ -27,9 +27,9 @@ Legenda status: **ADA** = endpoint sudah ada di `GenZysFleetOps-be`, tinggal dib
 
 | # | Fitur app driver | Aksi supervisor di web | Endpoint | Status |
 |---|---|---|---|---|
-| 8 | Aset trip (checklist barang) | Tempelkan aset ke trip + status aset (idle/aktif/out-of-service) | `PUT /api/assets/{id}/idle|activate|out-of-service` ada; **assign aset ke trip belum ada** | GAP |
-| 9 | Opsi rute per trip | Tentukan 1–2 opsi rute untuk trip; driver memilih salah satu | `POST /api/routes` (optimasi) ada, **tidak terhubung ke trip** | GAP |
-| 10 | Koreksi odometer | Setujui/tolak pengajuan koreksi odometer dari driver | Domain `OdometerCorrection.Approve/Reject` ada, **endpoint belum** | GAP |
+| 8 | Aset trip (checklist barang) | Tempelkan aset ke trip + status aset (idle/aktif/out-of-service) | `PUT /api/assets/{id}/idle|activate|out-of-service`, `GET/POST /api/trips/{id}/assets`, `DELETE /api/trips/{id}/assets/{assetId}` | ADA |
+| 9 | Opsi rute per trip | Tentukan 1–2 opsi rute untuk trip; driver memilih salah satu | `POST /api/routes` (optimasi), `GET/POST /api/trips/{id}/routes`, `PUT /api/trips/{id}/routes/{routeId}/select` | ADA |
+| 10 | Koreksi odometer | Setujui/tolak pengajuan koreksi odometer dari driver | `GET /api/odometer-corrections?status=Pending`, `PUT /api/odometer-corrections/{id}/approve|reject` | ADA |
 | 11 | Coaching | Buat rencana coaching untuk driver, mulai, dan tutup | `POST /api/coaching-plans`, `PUT /{id}/start|complete|cancel` | ADA |
 | 12 | Login QR | Tampilkan QR login berumur pendek untuk driver | `POST /api/drivers/{id}/qr-token` | ADA |
 | 13 | Warning / geofence | Buat geofence + aturan alert; acknowledge/resolve alert | `/api/geofences`, `/api/alert-rules`, `PUT /api/alerts/{id}/acknowledge|resolve` | ADA |
@@ -52,18 +52,18 @@ Legenda status: **ADA** = endpoint sudah ada di `GenZysFleetOps-be`, tinggal dib
 
 ## 4. Yang perlu dikerjakan temanmu (ringkas)
 
-### Backend (4 endpoint baru)
-1. `POST /api/trips/{id}/assets` + `GET /api/trips/{id}/assets` — pasang/lepas aset ke trip.
-2. `POST /api/trips/{id}/routes` — simpan opsi rute milik trip (bukan rute generik).
-3. `GET /api/odometer-corrections?status=Pending` + `PUT /api/odometer-corrections/{id}/approve|reject` — pakai method domain yang sudah ada.
-4. (Opsional) `GET /api/drivers/{id}/access` — cek status akses + lockout sisa waktu.
+### Backend (sudah tersedia per 2026-12-24)
+1. `GET/POST /api/trips/{id}/assets` + `DELETE /api/trips/{id}/assets/{assetId}` — pasang/lepas aset ke trip. **ADA** (`TripsController`).
+2. `GET/POST /api/trips/{id}/routes` + `PUT /api/trips/{id}/routes/{routeId}/select` — simpan & pilih opsi rute milik trip. **ADA** (`TripsController`).
+3. `GET /api/odometer-corrections?status=Pending` + `PUT /api/odometer-corrections/{id}/approve|reject`. **ADA** (`OdometerCorrectionsController`).
+4. (Opsional) `GET /api/drivers/{id}/access` — cek status akses + lockout sisa waktu. **Belum ada.**
 
 ### Web supervisor (UI)
 - Halaman **Driver → tab "Akses Aplikasi"**: tombol "Aktifkan/Reset PIN", input identifier + PIN, tombol "Buka kunci akun", tombol "Tampilkan QR login".
 - Halaman **Trip**: tombol Assign ke driver, panel aset trip, panel opsi rute, tombol Settle.
 - Halaman **DVIR**: filter status Submitted, tombol Pass / Fail / Out of Service.
 - Halaman **Task/POD**: assign driver + lihat foto & tanda tangan POD.
-- Halaman **Koreksi Odometer**: daftar pengajuan Pending + Approve/Reject (setelah endpoint #3 ada).
+- Halaman **Koreksi Odometer**: daftar pengajuan Pending + Approve/Reject (endpoint sudah ada).
 - Halaman **Fuel Card**: terbitkan kartu, limit bulanan, daftar transaksi + flag.
 - Halaman **Coaching**: buat/ mulai / selesai.
 - Halaman **Notifikasi**: compose + pilih penerima (driver) + kirim.

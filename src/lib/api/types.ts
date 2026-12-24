@@ -120,6 +120,20 @@ export interface DvirQueueItem {
   scheduledEnd: string;
 }
 
+/** FRD-MOB-DVIR-03 — WO korektif yang lahir dari DVIR gagal (read-only). */
+export interface DriverWorkOrder {
+  id: string;
+  woNumber: string;
+  status: string;
+  statusLabel: string;
+  scheduledDate: string;
+  startedAt: string | null;
+  completedDate: string | null;
+  closedAt: string | null;
+  completionNotes: string | null;
+  cancelReason: string | null;
+}
+
 export interface DriverTask {
   id: string;
   tripId: string | null;

@@ -11,7 +11,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.18.11:5196"
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.46:5196"
       }
     },
     "preview": {
@@ -20,13 +20,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.18.11:5196"
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.46:5196"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://ganti-url-api-produksi.example"
+        "EXPO_PUBLIC_API_URL": "https://brand-sciences-attract-texas.trycloudflare.com"
       }
     }
   },

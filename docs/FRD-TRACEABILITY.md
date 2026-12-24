@@ -71,7 +71,7 @@ Legenda status: **Terpenuhi** (perilaku ada di layar/kode mobile), **Terpenuhi (
 |---|---|---|---|
 | `FRD-MOB-DVIR-01` | Checklist & Foto Defect | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi |
 | `FRD-MOB-DVIR-02` | Offline-safe | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi — foto disimpan sebagai URI lokal dan diunggah otomatis saat sync. |
-| `FRD-MOB-DVIR-03` | Fail → Block + WO | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Sebagian — unit diblok + WO dibuat di server; `work-order.tsx` hanya menampilkan referensi laporan DVIR (server/lokal) dan status "menunggu penugasan teknisi", belum mengambil nomor/status WO dari endpoint work order. |
+| `FRD-MOB-DVIR-03` | Fail → Block + WO | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi — unit diblok + WO dibuat di server; `work-order.tsx` mengambil nomor & status WO asli via `GET /api/driver/dvir/{id}/work-order` (fallback ke status menunggu bila offline/belum ada WO). |
 | `FRD-MOB-DVIR-04` | Item Gagal Wajib Foto | `src/app/(app)/dvir/[tripId]/*`, `src/components/DvirForm.tsx`, `src/hooks/useDvirForm.ts` | Terpenuhi |
 
 ## DEF
@@ -259,7 +259,7 @@ kode adalah batasan platform/lingkungan berikut:
 
 | Hal | Kenapa belum 100% | Tindakan |
 |---|---|---|
-| Push OS (NOTIF-02, SAF-05, ALT-05) | Expo Go Android tidak mendukung push remote sejak SDK 53. APK development sudah dibangun (2026-11-26, `buildType: "apk"`), tetapi kredensial FCM belum diunggah sehingga token push Android belum bisa diterbitkan. | Unggah FCM V1 service account lewat `eas credentials` → build ulang (`eas build --profile development --platform android`) karena konfigurasi FCM ikut tertanam di APK. |
+| Push OS (NOTIF-02, SAF-05, ALT-05) | Expo Go Android tidak mendukung push remote sejak SDK 53. APK development sudah dibangun (2026-11-26, `buildType: "apk"`), kredensial FCM V1 sudah terunggah ke EAS, dan `google-services.json` sudah ada di root + `android.googleServicesFile` di `app.json` (2026-12-07). Yang belum: verifikasi end-to-end token push + notifikasi Critical di APK development terbaru. | Instal APK development terbaru → izin notifikasi → cek status di layar Preferensi Notifikasi harus "terdaftar" → uji kirim notifikasi Critical (lihat `docs/TEST-ON-DEVICE.md` bagian B). |
 | Peta MapLibre (TRK-01) | Modul native tidak ada di Expo Go; layar otomatis memakai raster map (`MapCanvas.raster.tsx`). | Sudah bisa diuji di APK development yang sama (peta vektor aktif tanpa kredensial tambahan). |
 | iOS | Belum diuji — butuh Mac/Apple Developer account. | `eas build --platform ios`. |
 | KPI BBM & `safetyTrend` | Field baru sudah diverifikasi ada di binary terbaru (`GET /api/driver/performance` mengembalikan KPI `fuel`, `GET /api/driver/dna` mengembalikan `safetyTrend`). Proses lama sudah dihentikan. | Jalankan ulang `dotnet run --project src/GenZysFleetOps.Api` agar layanan aktif dengan binary baru. |

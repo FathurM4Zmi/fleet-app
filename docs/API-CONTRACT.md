@@ -87,6 +87,7 @@ Pesan baru disiarkan lewat SignalR scope `chat`.
 | Antrean hari ini | `GET /dvir/queue` |
 | Riwayat | `GET /dvir?vehicleId=&take=` |
 | Submit | `POST /dvir` |
+| Work order dari DVIR gagal | `GET /dvir/{id}/work-order` (null/204 bila tidak ada) |
 
 Body submit:
 ```json
@@ -221,7 +222,7 @@ menutup periode — jangan tampilkan sebagai "Dibayar".
 | Auth driver | 6 |
 | Profil, beranda, dokumen | 6 |
 | Trip, chat, tracking, rute, warning, aset | 17 |
-| DVIR | 3 |
+| DVIR | 4 |
 | POD/task | 4 |
 | Unggah bukti | 1 |
 | BBM & kartu | 5 |
@@ -230,6 +231,6 @@ menutup periode — jangan tampilkan sebagai "Dibayar".
 | Kerusakan/safety/kepatuhan | 5 |
 | Kendaraan | 4 |
 | Settlement | 3 |
-| **Subtotal `/api/driver`** | **65** |
+| **Subtotal `/api/driver`** | **66** |
 | Provisioning admin (`api/drivers/{id}/app-access`, `/qr-token`) | 2 |
-| **Total driver-facing** | **67** |
+| **Total driver-facing** | **68** |
